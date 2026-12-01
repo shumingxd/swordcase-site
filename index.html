@@ -1,353 +1,182 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sword Case Designer</title>
-<!-- Asset version. Every release changes it in 9 places: this meta tag, the five ?v= below, and the
-     first line of data.js, draw.js and app.js. app.js refuses to run (and shows no prices) unless the
-     page and all scripts carry the same version, so a cached old page can't pair with new scripts or
-     the other way round. -->
-<meta name="sc-assets" content="2026-12-02.5">
-<script>
-// Shown when the page and its scripts don't match (a cached old copy) or a file failed to load.
-// Reloads once by itself with a fresh URL; if that doesn't help, it blocks ordering and asks the
-// buyer to reload. Keep in step with scStaleFallback in app.js (used when an old page has no guard).
-window.SC_ASSETS = document.querySelector('meta[name="sc-assets"]').content;
-window.scStale = function (why) {
-  if (window.SC_HALTED) return;
-  window.SC_HALTED = why;
-  var fresh = function () { location.replace(location.pathname + '?r=' + Date.now()); };
-  try { if (!sessionStorage.getItem('sc-stale-reload')) { sessionStorage.setItem('sc-stale-reload', String(Date.now())); fresh(); return; } } catch (e) { /* no storage: ask instead */ }
-  var show = function () {
-    document.querySelectorAll('#submit,#send,#obarReview,#obarRetry').forEach(function (b) { b.disabled = true; });
-    var missing = why === 'missing', d = document.createElement('div');
-    d.id = 'scStale'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'scStaleH');
-    d.style.cssText = 'position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:#0d0b09';
-    d.innerHTML = '<div style="max-width:420px;background:var(--bg,#fff);color:var(--ink,#1c1914);border:1px solid var(--ed,#ddd6c9);border-radius:14px;padding:24px;font:16px/1.5 Barlow,system-ui,sans-serif">' +
-      '<h2 id="scStaleH" style="margin:0 0 8px;font:600 24px/1.2 Cinzel,\'Times New Roman\',serif">' + (missing ? 'Part of this page didn’t load' : 'This page has been updated') + '</h2>' +
-      '<p style="margin:0 0 16px">' + (missing ? 'Please check your connection, then reload. Prices and ordering are paused until the page has loaded fully.' : 'Please reload to get the latest version and prices. Ordering is paused until you do.') + '</p>' +
-      '<button type="button" style="width:100%;min-height:50px;border:0;border-radius:10px;background:var(--pb,#15120e);color:var(--pt,#e9cf8f);font:600 17px Barlow,sans-serif;cursor:pointer">Reload page</button></div>';
-    d.querySelector('button').onclick = fresh;
-    [].forEach.call(document.body.children, function (c) { c.inert = true; }); document.body.appendChild(d); d.querySelector('button').focus();
-  };
-  if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
-};
-</script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Barlow+Condensed:wght@700&family=Barlow:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="styles.css?v=2026-12-02.5" onerror="SC_MISSING=1;scStale('missing')">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LT. GREMLIN — For the commissioning sword</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Italiana&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<!-- Each device preloads only the image it shows. The photo is a levelled copy of the client's image (temporary). -->
+<link rel="preload" as="image" media="(min-width:761px)" imagesrcset="img/hero-1400.webp 1400w, img/hero-2000.webp 1914w" imagesizes="100vw">
+<link rel="preload" as="image" media="(max-width:760px)" href="img/band.webp">
+<style>
+/* Homepage (Première). The homepage as a film's opening frame: two black bars hold the only
+   words; the photo is never darkened, only framed. On wide screens the side margins equal the case's
+   own margin inside the photo, so the logo and heading line up with the case's left edge, and the
+   navigation and button with its right edge. Spacing runs on an 8 px scale. */
+:root{--bg:#000;--ink:#ece7de;--muted:#b0aa9f;--brass:#a98b5b;--focus:#ece7de;
+  --f-display:"Italiana",Didot,serif;--f-text:"Jost",system-ui,sans-serif;
+  /* the case fills 1519 of the 1914 px photo, so it starts 10.32% in from each side */
+  --gut:max(24px,10.32%);--s1:8px;--s2:16px;--s3:24px;--s4:32px;--s5:40px;--s6:48px;
+  --ease-out:cubic-bezier(.16,1,.3,1)}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.55 var(--f-text);-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%}
+a{color:inherit}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--focus);outline-offset:4px}
+.skip{position:absolute;left:12px;top:-80px;z-index:100;padding:10px 14px;background:var(--ink);color:var(--bg);text-decoration:none}
+.skip:focus{top:12px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+html{scrollbar-color:#3a3732 var(--bg)}
+/* one section: on tall screens the frame sits in the middle of the space under the top bar */
+body{min-height:100svh;display:flex;flex-direction:column}
+main{flex:1;display:flex;flex-direction:column;justify-content:center}
+::selection{background:var(--brass);color:#070707}
+/* the top bar is 72 px, so the frame takes the rest of the first screen, never less than the case plus
+   the bottom bar, never more than the whole photo plus the bottom bar (no empty bands on tall screens) */
+.frame{position:relative;height:clamp(calc(28.9vw + 248px),calc(100svh - 72px),calc(57.5vw + 168px));display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;background:#000}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);padding-inline:var(--gut);background:#000}
+/* top bar */
+.bar.top{height:72px}
+.logo{font:400 1.5rem/1 var(--f-display);letter-spacing:.2em;margin-right:-.2em;color:var(--ink);text-decoration:none;white-space:nowrap}
+.nav{display:flex;gap:var(--s4)}
+.nav a{display:inline-flex;align-items:center;min-height:44px;font:400 .95rem/1 var(--f-text);letter-spacing:.03em;color:var(--muted);text-decoration:none;
+  background:linear-gradient(currentColor,currentColor) 0 calc(50% + .8em)/0 1px no-repeat;transition:color .3s,background-size .45s var(--ease-out)}
+.nav a:hover,.nav a:focus-visible{color:var(--ink);background-size:100% 1px}
+.nav a:focus-visible{outline-offset:6px;border-radius:2px}
+/* the picture: the levelled photo, centred on the case; it never crops the case. Its height is held
+   between "case plus a margin" and "the whole photo at full width", so object-fit always fits the width. */
+.picture{position:relative;overflow:hidden;align-self:center;height:100%;min-height:calc(28.9vw + var(--s6));max-height:57.5vw}
+.picture img{width:100%;height:100%;object-fit:cover;object-position:50% 51.2%;transform-origin:50% 51.2%;animation:settle 2.4s var(--ease-out) both}
+/* arrives a touch close, then comes to rest level and exactly aligned with the bars */
+@keyframes settle{from{transform:scale(1.035)}to{transform:none}}
+.picture::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(90deg,rgba(0,0,0,.6),transparent 8%,transparent 92%,rgba(0,0,0,.6))}
+/* the signature: one band of directional light crosses the glass once, then the frame rests */
+.picture::after{content:"";position:absolute;inset:-10% -30%;z-index:1;pointer-events:none;mix-blend-mode:soft-light;
+  background:linear-gradient(105deg,transparent 42%,rgba(255,244,224,.5) 50%,transparent 58%);transform:translateX(-70%);animation:pass 3.2s .5s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes pass{to{transform:translateX(70%)}}
+/* bottom bar: heading and line on the left, the one button on the right, bottoms aligned */
+.bar.bottom{align-items:flex-end;padding-block:var(--s4) var(--s5)}
+.title{min-width:0}
+h1{margin:0;font:400 clamp(2rem,3.3vw,3.25rem)/1.08 var(--f-display);letter-spacing:.06em;text-transform:uppercase;text-wrap:balance}
+.title p{margin:var(--s2) 0 0;font:400 .95rem/1.5 var(--f-text);letter-spacing:.02em;color:var(--muted)}
+/* the button: rounded, brass hairline; on hover or focus a bone fill draws across from the left */
+.cta{position:relative;isolation:isolate;overflow:hidden;flex:none;display:inline-flex;align-items:center;justify-content:space-between;gap:var(--s2);
+  min-height:52px;padding:0 var(--s4);border:1px solid var(--brass);border-radius:999px;
+  font:400 1rem/1 var(--f-text);letter-spacing:.03em;color:var(--ink);text-decoration:none;white-space:nowrap;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  transition:color .45s var(--ease-out),border-color .45s var(--ease-out),transform .15s ease-out}
+.cta::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--ink);transform:scaleX(0);transform-origin:0 50%;transition:transform .55s var(--ease-out)}
+.cta .arrow{display:inline-block;transition:transform .45s var(--ease-out)}
+@media (hover:hover){
+  .cta:hover{color:#0b0a09;border-color:var(--ink)}
+  .cta:hover::before{transform:none}
+  .cta:hover .arrow{transform:translateX(4px)}
+}
+.cta:focus-visible{color:#0b0a09;border-color:var(--ink);outline:2px solid var(--ink);outline-offset:4px}
+.cta:focus-visible::before{transform:none}
+.cta:focus-visible .arrow{transform:translateX(4px)}
+/* press (mouse or touch): the fill is there at once, slightly deeper, and the button gives a little */
+.cta:active{color:#0b0a09;border-color:#d9d2c5;transform:scale(.97);transition-duration:.08s}
+.cta:active::before{transform:none;background:#d9d2c5;transition-duration:.08s}
+.pan{display:none}
+@media (max-width:760px){
+  :root{--gut:20px}
+  main{justify-content:flex-start}
+  .frame{height:auto;grid-template-rows:auto auto}
+  .bar.top{height:64px}
+  .logo{font-size:1.2rem;letter-spacing:.18em}
+  .nav a{font-size:.9rem}
+  .picture{display:none}
+  /* Phone: a cinemascope window onto the sword at the photo's own resolution; swipe, use the arrow
+     keys or the labelled stops; the whole case sits beneath as a map of where you are. */
+  .pan{display:block;position:relative;background:#000;min-width:0}
+  .track{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;height:clamp(176px,28svh,235px)}
+  .track::-webkit-scrollbar{display:none}
+  .track img{height:100%;width:auto;max-width:none}
+  .stops{display:flex;justify-content:center;gap:var(--s1);padding:var(--s1) 0 0}
+  .stops button{min-width:72px;min-height:44px;border:0;background:none;color:var(--muted);font:400 .78rem/1 var(--f-text);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:var(--s1);padding:6px 4px;-webkit-tap-highlight-color:transparent}
+  .stops button::before{content:"";width:28px;height:1px;background:rgba(236,231,222,.3)}
+  .stops button[aria-current="true"]{color:var(--ink)}.stops button[aria-current="true"]::before{background:var(--brass);height:2px}
+  .map{position:relative;margin:var(--s1) var(--gut) 0}
+  .map img{width:100%;height:auto}
+  .map i{position:absolute;left:var(--mx,0);width:var(--mw,30%);border:1px solid rgba(169,139,91,.75);pointer-events:none}
+  .bar.bottom{flex-direction:column;align-items:stretch;gap:var(--s3);padding-block:var(--s4) var(--s4)}
+  h1{font-size:2rem;letter-spacing:.05em}
+  .title p{margin-top:var(--s1)}
+  .cta{justify-content:space-between}
+}
+/* short phones (e.g. 375 × 667): a slightly shorter window and title keep the button on the first screen */
+@media (max-width:760px) and (max-height:700px){
+  .track{height:clamp(150px,24svh,200px)}
+  h1{font-size:1.75rem}
+  .bar.bottom{gap:var(--s2);padding-block:var(--s3)}
+}
+@media (prefers-reduced-motion:reduce){
+  .picture img{animation:none}.picture::after{display:none}
+  .cta::before,.cta .arrow{transition:none}.cta:hover .arrow,.cta:focus-visible .arrow{transform:none}.cta:active{transform:none}
+}
+</style>
 </head>
 <body>
-<header class="top">
-  <div class="wrap hdr">
-    <div>
-      <h1>Sword case designer</h1>
-      <p class="sub">140/25 OCC sword case order. Build your case and watch it update.</p>
-    </div>
-    <p class="demo" id="modeNote" hidden></p>
-  </div>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar top">
+  <a class="logo" href="./" aria-label="LT. GREMLIN, home">LT. GREMLIN</a>
+  <nav class="nav" aria-label="Main"><a data-enter href="design.html">Design your case</a></nav>
 </header>
-
-<main class="wrap app">
-  <div class="left">
-    <section class="stage" aria-label="Live preview">
-      <div class="case-wrap" id="caseWrap"><svg id="pv" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Live preview of your sword case"></svg></div>
-      <div class="bar">
-        <span class="hint">Drag the sword and scabbard up or down, and move everything else anywhere. Arrow keys work too.</span>
-        <button type="button" id="zoomBtn" class="mini zb">Enlarge</button>
-        <button type="button" id="lights" class="mini" aria-pressed="true">Lights on</button>
-        <button type="button" id="resetLayout" class="mini">Reset layout</button>
-        <div class="obar" id="obar" role="region" aria-label="Order total">
-          <div class="obar-sum">
-            <span class="obar-pay"><span id="obarLab">Amount payable</span> <strong id="obarTotal"></strong><span class="obar-q" id="obarQuote" hidden> + quotes</span></span>
-            <button type="button" class="obar-ref" id="obarRef" aria-expanded="false" aria-controls="obarPanel" hidden>Est. refund <b id="obarRefAmt"></b> · not deducted</button>
-            <span class="obar-status" id="obarStatus" role="status" aria-live="polite"></span>
-          </div>
-          <button type="button" class="mini obar-retry" id="obarRetry" hidden>Try again</button>
-          <button type="button" class="primary obar-go" id="obarReview" aria-describedby="obarStatus">Review order</button>
-          <div class="obar-panel" id="obarPanel" hidden>
-            <p class="obar-ph">Estimated group-buy refund, paid after the batch closes. Not deducted from the amount payable.</p>
-            <div id="obarLines"></div>
-            <p class="fine" id="obarRemark"></p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="summary panel" aria-label="Price estimate">
-      <!-- On laptops the case and this estimate stay in view together (2026-12-02). Header: title, Details, total;
-           body: the price lines and the folded details; footer: refund, price notice and the Review button. -->
-      <div class="shead">
-        <h2>Your estimate</h2>
-        <button type="button" class="sdet-t" id="sdetT" aria-expanded="false" aria-controls="sdet">Details</button>
-        <div class="total"><span id="totalLab">Amount payable</span><strong id="total"></strong></div>
-      </div>
-      <p class="estnote" id="estNote" role="status" hidden></p>
-      <div class="sbody">
-        <div id="lines"></div>
-        <div class="sdet" id="sdet">
-          <div class="clr"><button type="button" class="mini" id="clearAddons">Remove all add-ons</button><span class="fine" id="addonMsg" role="status"></span></div>
-          <p class="fine">A <span class="depAmt pr">$50</span> deposit confirms the order. The balance is paid when you approve the draft. Production takes 4 to 8 weeks.</p>
-          <div class="gb">
-            <div class="gbh"><span class="live" aria-hidden="true"></span><b>Group buy</b><span class="gbn"><strong id="gbCount">0</strong> orders so far</span></div>
-            <details class="gbd"><summary>Group-buy tiers and what’s unlocked</summary>
-            <div id="tiers"></div>
-            <p id="nextTier" class="fine"></p>
-            </details>
-            <p class="fine">Order count set by the seller. Group-buy promotions are not deducted from your initial payment. Eligible promotional savings will be calculated and refunded after the batch order closes.</p>
-          </div>
-        </div>
-      </div>
-      <div class="sfoot">
-        <p class="fine quoteline" id="quoteLine" hidden></p>
-        <details class="promo" id="refundBox" hidden>
-          <summary class="ln promoh"><span>Estimated group-buy refund <em>after the batch closes, not deducted</em></span><b id="refund"></b></summary>
-          <div id="promoLines"></div>
-        </details>
-        <p class="fine" id="priceNote" role="status" hidden><span id="priceMsg"></span> <button type="button" class="mini" id="priceRetry" hidden>Try again</button></p>
-        <button type="button" id="submit" class="primary">Review and submit order</button>
-        <p id="err" class="err" role="alert"></p>
-      </div>
-    </section>
-  </div>
-
-  <form class="controls" id="f" novalidate>
-    <!-- Group-buy progress, kept in view at the top of the options on laptops (2026-12-02). Filled by
-         renderTiers() in app.js from the same data as the group-buy box in the estimate. Hidden on phones. -->
-    <div class="gbbar" id="gbBar" role="group" aria-label="Group buy progress">
-      <div class="gbbar-h"><span class="live" aria-hidden="true"></span><b>Group buy</b><span class="gbbar-n"><strong id="gbBarCount">0</strong> orders so far</span></div>
-      <div class="gbbar-track" aria-hidden="true"><span class="gbbar-fill" id="gbBarFill"></span></div>
-      <p class="gbbar-line" id="gbBarCur"></p>
-      <p class="gbbar-line" id="gbBarNext"></p>
+<main id="main">
+  <section class="frame" aria-labelledby="h1">
+    <div class="picture">
+      <picture>
+        <source media="(min-width:761px)" srcset="img/hero-1400.webp 1400w, img/hero-2000.webp 1914w" sizes="100vw">
+        <img src="img/band.webp" width="1914" height="1100" alt="A closed display case: a sword and scabbard above a portrait, rank slides, badges, a name plate and the Officer's Creed, behind glass">
+      </picture>
     </div>
-    <fieldset class="panel"><legend>Case</legend>
-      <div class="cases" id="cases"></div>
-      <p class="note" id="caseNote"></p>
-      <p class="note">Standard, vertical, fully customised and dual cases can't be ordered on this page yet.</p>
-    </fieldset>
-
-    <fieldset class="panel"><legend>Frame</legend><div class="sw" id="frames"></div></fieldset>
-
-    <fieldset class="panel"><legend>Background</legend><div class="sw" id="bgs"></div></fieldset>
-
-    <fieldset class="panel"><legend>Lighting</legend>
-      <div class="seg" id="leds"></div>
-      <div id="ledLocWrap"><p class="lab">LED position</p><div class="seg" id="ledLocs"></div></div>
-      <p class="note" id="ledNote"></p>
-    </fieldset>
-
-    <fieldset class="panel"><legend>Name plate</legend>
-      <div class="seg" id="texts"></div>
-      <label for="rank">Rank and name</label><input id="rank" data-k="rank" maxlength="40" aria-describedby="rankErr"><p class="err fielderr" id="rankErr" hidden></p>
-      <label for="batch">Lines below your name <span class="muted">(up to 5, one per line)</span></label><textarea id="batch" data-k="batch" rows="5" maxlength="400"placeholder="140/25 OCC&#10;Alpha Wing&#10;Commissioned on 6th December 2025"></textarea>
-      <div id="dualWrap">
-        <label for="rank2">Second plate: rank and name</label><input id="rank2" data-k="rank2" maxlength="40">
-        <label for="batch2">Second plate: batch line</label><input id="batch2" data-k="batch2" maxlength="60">
+    <div class="pan" role="region" aria-label="The sword, shown large">
+      <div class="track" id="track" tabindex="0" role="region" aria-label="Move along the sword with the arrow keys">
+        <img src="img/band.webp" width="1450" height="235" alt="The sword and scabbard, from the gilt hilt to the scabbard tip">
       </div>
-    </fieldset>
-
-    <fieldset class="panel"><legend>Unit logos</legend>
-      <p class="note" id="logoNote"></p>
-      <div class="chips" id="logoChips"></div>
-      <p class="lab">Add a logo</p>
-      <div class="seg" id="logoType"></div>
-      <div id="logoShapeWrap"><label for="logoShape">Shape</label><select id="logoShape"></select></div>
-      <div class="two" id="logoDims">
-        <div><label for="logoW" id="logoWLab">Width (cm)</label><input id="logoW" type="number" inputmode="decimal" min="2" max="30" step="0.5" value="8"></div>
-        <div id="logoHWrap"><label for="logoH">Height (cm)</label><input id="logoH" type="number" inputmode="decimal" min="2" max="30" step="0.5" value="8"></div>
+      <div class="stops" id="stops" role="group" aria-label="Go to part of the sword">
+        <button type="button" data-at="0" aria-current="true">Hilt</button><button type="button" data-at=".36">Blade</button><button type="button" data-at="1">Tip</button>
       </div>
-      <div class="add"><input id="logoIn" maxlength="24" placeholder="Unit name, e.g. 3 Guards" aria-label="Logo name"><button type="button" class="mini" id="logoAdd">Add</button></div>
-      <p class="note" id="logoDimNote">Sizes are your estimate and the preview draws your logo to scale. The seller confirms the final size in the draft.</p>
-    </fieldset>
-
-    <fieldset class="panel" id="badgeSet"><legend>Badges and epaulettes</legend>
-      <p class="lab">Uniform</p>
-      <div class="seg" id="uniforms"></div>
-      <div id="badgeChips"></div>
-      <div class="setall"><span>Set all to:</span><button type="button" class="mini" data-all="self">I'll provide</button><button type="button" class="mini" data-all="seller">Seller buys</button></div>
-      <p class="note">Items you provide have no extra charge and must reach the workshop before manufacturing starts. Items the seller buys are charged at store prices, which change, so most are quoted by the seller. Metal shoulder tabs are <span id="tabPrice" class="pr">$5</span>.</p>
-      <p class="note">Every item moves on its own in the preview, including each epaulette. Tap × to remove one; the rest stay where you put them.</p>
-      <div id="quick"></div>
-      <label for="badgeCat">Add something else</label>
-      <select id="badgeCat"></select>
-      <div id="otherWrap">
-        <label for="badgeShape">Shape</label><select id="badgeShape"></select>
-        <div class="two">
-          <div><label for="badgeW">Width (cm)</label><input id="badgeW" type="number" inputmode="decimal" min="1" max="40" step="0.5" value="6"></div>
-          <div id="badgeHWrap"><label for="badgeH">Height (cm)</label><input id="badgeH" type="number" inputmode="decimal" min="1" max="40" step="0.5" value="4"></div>
-        </div>
-        <p class="note">For items not sold at eMart, like a coin, name tag or keepsake. Rough sizes keep the preview to scale.</p>
+      <div class="map" aria-hidden="true"><img src="img/case.webp" width="1542" height="577" alt="" loading="lazy"><i id="mapView"></i></div>
+    </div>
+    <div class="bar bottom">
+      <div class="title">
+        <h1 id="h1">For the commissioning sword</h1>
+        <p>Personalised horizontal case · 108 × 40 × 9.5 cm · made to order</p>
       </div>
-      <div class="add"><input id="badgeIn" maxlength="24" aria-label="Item name"><button type="button" class="mini" id="badgeAdd">Add</button></div>
-    </fieldset>
-
-    <fieldset class="panel" id="photoSet"><legend>Photo frame</legend>
-      <div class="seg" id="photoOn"></div>
-      <div id="photoWrap"><p class="lab">How you'll send your commissioning photo <span class="muted">(1 free photo from OCS)</span></p><div class="seg" id="photo"></div>
-      <p class="note">Crop and edit the photo before sending. The workshop prints it as received.</p></div>
-    </fieldset>
-
-    <fieldset class="panel"><legend>Creed</legend>
-      <label class="chk" id="creedAddWrap"><input type="checkbox" id="creedAdd" data-k="creedAdd"> Add a creed plate (+$15)</label>
-      <div id="creedWrap">
-        <label for="creed">Creed</label><input id="creed" data-k="creed" maxlength="40" placeholder="Officer's Creed, Guards Creed, Recon Creed">
-        <div id="creedStyleWrap"><p class="lab">Creed style</p><div class="seg" id="creedStyle"></div></div>
-      </div>
-    </fieldset>
-
-    <fieldset class="panel"><legend>Callsign or characters on background</legend>
-      <div class="seg" id="callYN"></div>
-      <div id="callWrap">
-        <label for="callText">Text for background <span class="muted">(original characters, no Hanyu Pinyin)</span></label>
-        <input id="callText" data-k="callText" maxlength="16">
-        <p class="lab">Font colour</p><div class="sw small" id="callColors"></div>
-      </div>
-    </fieldset>
-
-    <fieldset class="panel"><legend>Delivery and details</legend>
-      <div class="seg" id="delivery"></div>
-      <div id="addrWrap" class="addr" hidden>
-        <p class="fine">Delivery within Singapore only.</p>
-        <label for="addrStreet">Block and street *</label><input id="addrStreet" data-k="addrStreet" maxlength="120" autocomplete="address-line1" aria-describedby="addrStreetErr"><p class="err fielderr" id="addrStreetErr" hidden></p>
-        <div class="two">
-          <div><label for="addrUnit">Unit no. <span class="muted">(optional)</span></label><input id="addrUnit" data-k="addrUnit" maxlength="20" autocomplete="address-line2" placeholder="#05-12"></div>
-          <div><label for="addrPostal">Postal code *</label><input id="addrPostal" data-k="addrPostal" inputmode="numeric" maxlength="6" autocomplete="postal-code" aria-describedby="addrPostalErr"><p class="err fielderr" id="addrPostalErr" hidden></p></div>
-        </div>
-      </div>
-      <p class="lab">Instructor gift plaque, 10% off</p>
-      <div class="seg" id="instructor"></div>
-      <div class="two">
-        <div><label for="email">Email *</label><input id="email" type="email" data-k="email" autocomplete="email" aria-describedby="emailErr"><p class="err fielderr" id="emailErr" hidden></p></div>
-        <div><label for="phone">Phone *</label><input id="phone" type="tel" data-k="phone" autocomplete="tel" aria-describedby="phoneErr"><p class="err fielderr" id="phoneErr" hidden></p></div>
-      </div>
-      <label for="notes">Questions</label><textarea id="notes" data-k="notes" rows="3" maxlength="1000"placeholder="We'll reply on WhatsApp"></textarea>
-    </fieldset>
-  </form>
+      <a class="cta" data-enter href="design.html"><span data-label>Begin your design</span><span class="arrow" aria-hidden="true">→</span></a>
+    </div>
+  </section>
 </main>
-
-<div class="zoom" id="zoom" hidden role="dialog" aria-modal="true" aria-label="Enlarged preview">
-  <div class="zbar"><span>Drag the items to arrange them. Press Esc to close.<span class="rot"> Turn your phone sideways for a bigger view.</span></span><span class="ztools"><button type="button" class="mini" id="zlights">Lights</button><button type="button" class="mini" id="zclose">Close</button></span></div>
-  <div class="zbox" id="zbox"></div>
-</div>
-
-<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mh">
-  <div class="sheet">
-    <div class="mhead"><h2 id="mh">Review and pay deposit</h2><button type="button" class="mini" id="mclose">Back to design</button></div>
-    <p class="fine" id="mnote"></p>
-
-    <!-- Checkout (refined 2026-12-02). Display only: every figure comes from price()/orderMoney() and
-         rows(); rows() is also the summary sent to the server and is not changed here. -->
-    <div id="rv">
-      <section class="rstep" aria-labelledby="rs1">
-        <h3 id="rs1"><span class="num" aria-hidden="true">1</span>Check your order</h3>
-        <div class="mgrid">
-          <div class="mleft">
-            <img id="mimg" alt="Mockup of the designed sword case">
-            <div class="mprice" aria-label="Price">
-              <div id="mlines"></div>
-              <div class="mtot"><span id="mtotLab">Amount payable</span><strong id="mtotal"></strong></div>
-              <p class="fine" id="mquote" hidden></p>
-              <div class="mdue">
-                <div class="now"><span>Due now</span><b id="mdep"></b><small>Deposit by PayNow</small></div>
-                <div><span>After you approve the draft</span><b id="mbal"></b><small>Balance</small></div>
-              </div>
-              <p class="fine mrefund" id="mrefund" hidden></p>
-            </div>
-          </div>
-          <div class="mright">
-            <details class="mcase" id="mcase" open><summary><span>Your case</span> <span class="muted" id="mcaseN"></span></summary>
-              <table><tbody id="mrows"></tbody></table></details>
-            <div class="mwho"><h4>Your details</h4><dl id="mwho"></dl></div>
-            <div class="mact"><button type="button" class="mini" id="copy">Copy order summary</button><span id="copied" class="fine" role="status"></span></div>
-          </div>
-        </div>
-      </section>
-
-      <section class="rstep" aria-labelledby="rs2">
-        <h3 id="rs2"><span class="num" aria-hidden="true">2</span><span>Pay the <span id="depTitle">$50</span> deposit by PayNow</span></h3>
-        <div class="pay">
-          <div class="qr" id="qrBox"></div>
-          <div>
-            <dl class="paydl">
-              <dt>Pay to</dt><dd id="payName"></dd>
-              <dt>Amount</dt><dd><strong id="payAmt"></strong></dd>
-              <dt>Reference<br><span class="muted">your name</span></dt><dd><strong class="ref" id="payRef"></strong><button type="button" class="mini" id="copyRef">Copy</button><span id="refCopied" class="fine" role="status"></span></dd>
-            </dl>
-            <p class="payhint">Enter your name exactly as shown in the PayNow reference or comments field, so the seller can match your payment. Keep a screenshot of the confirmation for step 3.</p>
-            <div class="paynote">
-              <p class="fine" id="balNote"></p>
-              <p class="fine" id="refundNote"></p>
-              <p class="fine" id="qrHelp">On your phone? Save the QR image, then use “scan from gallery” in your bank app.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="rstep" aria-labelledby="rs3">
-        <h3 id="rs3"><span class="num" aria-hidden="true">3</span>Add proof of payment</h3>
-        <!-- The real file input covers the drop area (transparent), so tapping, keyboard and dropping a
-             file all use the browser's own picker and the same change handler. -->
-        <div class="drop" id="proofDrop">
-          <input type="file" id="proofFile" accept="image/*" aria-describedby="proofHelp" aria-label="Screenshot of the payment">
-          <span class="drop-t"><span class="drop-new">Add your payment screenshot</span><span class="drop-has">Replace screenshot</span></span>
-          <span class="drop-s" id="proofHelp">Tap to choose, or drop it here. A screenshot or photo of the PayNow confirmation: JPEG, PNG, WebP or HEIC. PDFs aren’t accepted.</span>
-        </div>
-        <div class="proofprev" id="proofPrev" hidden><img id="proofImg" alt="Your payment screenshot"><span id="proofName"></span><button type="button" class="mini" id="proofRm">Remove</button></div>
-        <p class="err" id="proofErr" role="alert"></p>
-        <label class="chk consent"><input type="checkbox" id="consent"> <span>I agree to the seller collecting and using my name, email and phone number to process this order and contact me about it.</span></label>
-      </section>
-
-      <!-- Always in view at the bottom of the review: the status, why Submit is locked, and Submit. -->
-      <div class="mfoot">
-        <p class="err" id="sent" role="status" aria-live="polite"></p>
-        <p class="fine" id="pendNote" hidden>Your order is locked until it’s confirmed, so nothing in it can change now.</p>
-        <p class="fine" id="lockMsg"></p>
-        <button type="button" class="primary" id="send" disabled>Submit order</button>
-      </div>
-    </div>
-
-    <div id="done" hidden>
-      <p class="donek">Order received</p>
-      <h3 class="doneno" id="doneNo" tabindex="-1"></h3>
-      <p class="donekeep">Keep this order number.</p>
-      <p id="donePrice" hidden></p>
-      <ol class="donesteps">
-        <li><b>Deposit check</b><span>The seller checks your deposit in their bank and emails you once it’s confirmed.</span></li>
-        <li><b>Your draft</b><span>They then prepare a draft of your case for you to approve.</span></li>
-        <li><b>Balance</b><span>The balance is paid after you approve the draft.</span></li>
-      </ol>
-      <p class="fine" id="doneRef"></p>
-      <button type="button" class="primary" id="doneClose">Done</button>
-    </div>
-  </div>
-</div>
-
-<script src="config.js?v=2026-12-02.5" onerror="SC_CONFIG_FAILED=1"></script>
-<script src="data.js?v=2026-12-02.5" onerror="SC_MISSING=1;scStale('missing')"></script>
-<script src="draw.js?v=2026-12-02.5" onerror="SC_MISSING=1;scStale('missing')"></script>
-<script src="app.js?v=2026-12-02.5" onerror="SC_MISSING=1;scStale('missing')"></script>
 <script>
-// Laptop layout (2026-12-02): the details (deposit, group buy, remove add-ons) fold behind the "Details"
-// button in the estimate's title row, so the estimate fits beside the case without scrolling; on phones
-// and short windows, where the estimate sits in the page, they are always shown. The media query must
-// match the laptop block in styles.css.
-(function () { var m = matchMedia('(min-width: 901px) and (min-height: 720px)'), d = document.getElementById('sdet'), t = document.getElementById('sdetT');
-  var show = function (v) { d.hidden = !v; t.setAttribute('aria-expanded', String(v)); };
-  var set = function () { show(!m.matches); }; set(); m.addEventListener('change', set);
-  t.addEventListener('click', function () { show(d.hidden); });
-  // The left column fills the screen below wherever it starts (under the page header at the top of the
-  // page, 12 px from the top once scrolled), so Review is visible from the first screen.
-  var left = document.querySelector('.left'), last = -1, fit = function () {
-    var t = Math.max(12, Math.round(left.getBoundingClientRect().top)); if (t === last) return; last = t;
-    document.documentElement.style.setProperty('--lt', t + 'px'); };
-  addEventListener('scroll', fit, { passive: true }); addEventListener('resize', fit); fit(); })();
-</script>
-<script>
-// Every script must report this page's version. An old cached script reports none, so ordering is
-// blocked even if that old script already ran.
-(function () { var v = window.SC_V || {}, V = window.SC_ASSETS; if (v.data !== V || v.draw !== V || v.app !== V) scStale(window.SC_MISSING ? 'missing' : 'mismatch'); })();
+// The way in: the configurator (design.html) restores a saved design itself (localStorage
+// 'swordcase-draft-v7'); this page only reads that key to say "Continue your design" and never changes it.
+try { if (localStorage.getItem('swordcase-draft-v7')) document.querySelectorAll('[data-enter] [data-label]').forEach(t => { t.textContent = 'Continue your design'; }); } catch (e) {}
+// Phone: the stops jump along the sword; the map shows which part of the case is in view.
+const track = document.getElementById('track'), stops = [...document.querySelectorAll('#stops button')], mv = document.getElementById('mapView');
+const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+// In the levelled photo (1914 × 1100): band.webp spans x 247.5–1697.5, y 322–557; case.webp spans x 185.5–1728.25, y 275–852.25.
+const BAND = { x0: 247.5, x1: 1697.5, y0: 322, y1: 557 }, MAP = { x0: 185.5, x1: 1728.25, y0: 275, y1: 852.25 };
+function update() {
+  const max = Math.max(1, track.scrollWidth - track.clientWidth), p = track.scrollLeft / max, iw = track.scrollWidth || 1;
+  stops.forEach((b, j) => b.setAttribute('aria-current', String((p < .2 ? 0 : p < .7 ? 1 : 2) === j)));
+  const span = MAP.x1 - MAP.x0, bw = BAND.x1 - BAND.x0, h = MAP.y1 - MAP.y0;
+  const x0 = BAND.x0 + track.scrollLeft / iw * bw, x1 = BAND.x0 + (track.scrollLeft + track.clientWidth) / iw * bw;
+  mv.style.setProperty('--mx', ((x0 - MAP.x0) / span * 100).toFixed(2) + '%'); mv.style.setProperty('--mw', ((x1 - x0) / span * 100).toFixed(2) + '%');
+  mv.style.top = ((BAND.y0 - MAP.y0) / h * 100).toFixed(2) + '%'; mv.style.bottom = ((MAP.y1 - BAND.y1) / h * 100).toFixed(2) + '%';
+}
+stops.forEach(b => b.addEventListener('click', () => track.scrollTo({ left: (track.scrollWidth - track.clientWidth) * +b.dataset.at, behavior: smooth ? 'smooth' : 'auto' })));
+track.addEventListener('scroll', update, { passive: true }); addEventListener('resize', update);
+track.querySelector('img').addEventListener('load', update); update();
+// lets :active (the press state) show on iOS touch
+document.addEventListener('touchstart', () => {}, { passive: true });
 </script>
 </body>
 </html>

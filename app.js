@@ -1,11 +1,11 @@
 // app.js — state, controls, pricing, review and submit
 // Loaded as a classic script (no build step). Top-level const/function names are shared with the other site scripts.
 
-// ---- Asset version guard (see index.html) ----
+// ---- Asset version guard (see design.html) ----
 // Runs before anything else in this file. If the page or data.js/draw.js is a different release (an
 // old cached copy) or failed to load, nothing below runs: no price is ever drawn and Review can't
 // open. The thrown error is deliberate and names the mismatch.
-const ASSET_V='2026-12-02.5';
+const ASSET_V='2026-12-02.6';
 (globalThis.SC_V=globalThis.SC_V||{}).app=ASSET_V;
 (function(){
  const meta=document.querySelector('meta[name="sc-assets"]'),v=globalThis.SC_V;
@@ -18,7 +18,7 @@ const ASSET_V='2026-12-02.5';
  if(typeof window.scStale!=='function')window.scStale=scStaleFallback;
  window.scStale(window.SC_MISSING?'missing':'mismatch');
  throw new Error('Sword case designer stopped before showing prices: '+why+'; app.js is version '+ASSET_V+'. Reload the page.');
- // Same as window.scStale in index.html, for an old cached page that doesn't have it.
+ // Same as window.scStale in design.html, for an old cached page that doesn't have it.
  function scStaleFallback(w){
   if(window.SC_HALTED)return;window.SC_HALTED=w;
   const fresh=()=>location.replace(location.pathname+'?r='+Date.now());

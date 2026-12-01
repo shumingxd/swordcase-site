@@ -1,6 +1,6 @@
 // data.js — catalogue: cases, frames, backgrounds, items, prices, sizes, group-buy tiers, sample design
 // Loaded as a classic script (no build step). Top-level const/function names are shared with the other site scripts.
-(globalThis.SC_V=globalThis.SC_V||{}).data='2026-12-02.5'; // asset version: same as index.html (see the comment there)
+(globalThis.SC_V=globalThis.SC_V||{}).data='2026-12-02.6'; // asset version: same as design.html (see the comment there)
 
 const CASES=[
  {id:'psh',name:'Personalised sheathed, horizontal',o:'h',sw:'full',personal:true,noteT:'108 × 40 cm. Comes with {free} unit logos, a photo frame, a name plate and a creed plate.'},
