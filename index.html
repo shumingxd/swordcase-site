@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sword Case Designer</title>
+<!-- Asset version. Every release changes it in 9 places: this meta tag, the five ?v= below, and the
+     first line of data.js, draw.js and app.js. app.js refuses to run (and shows no prices) unless the
+     page and all scripts carry the same version, so a cached old page can't pair with new scripts or
+     the other way round. -->
+<meta name="sc-assets" content="2026-12-02.5">
+<script>
+// Shown when the page and its scripts don't match (a cached old copy) or a file failed to load.
+// Reloads once by itself with a fresh URL; if that doesn't help, it blocks ordering and asks the
+// buyer to reload. Keep in step with scStaleFallback in app.js (used when an old page has no guard).
+window.SC_ASSETS = document.querySelector('meta[name="sc-assets"]').content;
+window.scStale = function (why) {
+  if (window.SC_HALTED) return;
+  window.SC_HALTED = why;
+  var fresh = function () { location.replace(location.pathname + '?r=' + Date.now()); };
+  try { if (!sessionStorage.getItem('sc-stale-reload')) { sessionStorage.setItem('sc-stale-reload', String(Date.now())); fresh(); return; } } catch (e) { /* no storage: ask instead */ }
+  var show = function () {
+    document.querySelectorAll('#submit,#send,#obarReview,#obarRetry').forEach(function (b) { b.disabled = true; });
+    var missing = why === 'missing', d = document.createElement('div');
+    d.id = 'scStale'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'scStaleH');
+    d.style.cssText = 'position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:#0d0b09';
+    d.innerHTML = '<div style="max-width:420px;background:var(--bg,#fff);color:var(--ink,#1c1914);border:1px solid var(--ed,#ddd6c9);border-radius:14px;padding:24px;font:16px/1.5 Barlow,system-ui,sans-serif">' +
+      '<h2 id="scStaleH" style="margin:0 0 8px;font:600 24px/1.2 Cinzel,\'Times New Roman\',serif">' + (missing ? 'Part of this page didn’t load' : 'This page has been updated') + '</h2>' +
+      '<p style="margin:0 0 16px">' + (missing ? 'Please check your connection, then reload. Prices and ordering are paused until the page has loaded fully.' : 'Please reload to get the latest version and prices. Ordering is paused until you do.') + '</p>' +
+      '<button type="button" style="width:100%;min-height:50px;border:0;border-radius:10px;background:var(--pb,#15120e);color:var(--pt,#e9cf8f);font:600 17px Barlow,sans-serif;cursor:pointer">Reload page</button></div>';
+    d.querySelector('button').onclick = fresh;
+    [].forEach.call(document.body.children, function (c) { c.inert = true; }); document.body.appendChild(d); d.querySelector('button').focus();
+  };
+  if (document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+};
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Barlow+Condensed:wght@700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="styles.css?v=2026-12-02.5" onerror="SC_MISSING=1;scStale('missing')">
+</head>
+<body>
+<header class="top">
+  <div class="wrap hdr">
+    <div>
+      <h1>Sword case designer</h1>
+      <p class="sub">140/25 OCC sword case order. Build your case and watch it update.</p>
+    </div>
+    <p class="demo" id="modeNote" hidden></p>
+  </div>
+</header>
+
+<main class="wrap app">
+  <div class="left">
+    <section class="stage" aria-label="Live preview">
+      <div class="case-wrap" id="caseWrap"><svg id="pv" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Live preview of your sword case"></svg></div>
+      <div class="bar">
+        <span class="hint">Drag the sword and scabbard up or down, and move everything else anywhere. Arrow keys work too.</span>
+        <button type="button" id="zoomBtn" class="mini zb">Enlarge</button>
+        <button type="button" id="lights" class="mini" aria-pressed="true">Lights on</button>
+        <button type="button" id="resetLayout" class="mini">Reset layout</button>
+        <div class="obar" id="obar" role="region" aria-label="Order total">
+          <div class="obar-sum">
+            <span class="obar-pay"><span id="obarLab">Amount payable</span> <strong id="obarTotal"></strong><span class="obar-q" id="obarQuote" hidden> + quotes</span></span>
+            <button type="button" class="obar-ref" id="obarRef" aria-expanded="false" aria-controls="obarPanel" hidden>Est. refund <b id="obarRefAmt"></b> · not deducted</button>
+            <span class="obar-status" id="obarStatus" role="status" aria-live="polite"></span>
+          </div>
+          <button type="button" class="mini obar-retry" id="obarRetry" hidden>Try again</button>
+          <button type="button" class="primary obar-go" id="obarReview" aria-describedby="obarStatus">Review order</button>
+          <div class="obar-panel" id="obarPanel" hidden>
+            <p class="obar-ph">Estimated group-buy refund, paid after the batch closes. Not deducted from the amount payable.</p>
+            <div id="obarLines"></div>
+            <p class="fine" id="obarRemark"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="summary panel" aria-label="Price estimate">
+      <!-- On laptops the case and this estimate stay in view together (2026-12-02). Header: title, Details, total;
+           body: the price lines and the folded details; footer: refund, price notice and the Review button. -->
+      <div class="shead">
+        <h2>Your estimate</h2>
+        <button type="button" class="sdet-t" id="sdetT" aria-expanded="false" aria-controls="sdet">Details</button>
+        <div class="total"><span id="totalLab">Amount payable</span><strong id="total"></strong></div>
+      </div>
+      <p class="estnote" id="estNote" role="status" hidden></p>
+      <div class="sbody">
+        <div id="lines"></div>
+        <div class="sdet" id="sdet">
+          <div class="clr"><button type="button" class="mini" id="clearAddons">Remove all add-ons</button><span class="fine" id="addonMsg" role="status"></span></div>
+          <p class="fine">A <span class="depAmt pr">$50</span> deposit confirms the order. The balance is paid when you approve the draft. Production takes 4 to 8 weeks.</p>
+          <div class="gb">
+            <div class="gbh"><span class="live" aria-hidden="true"></span><b>Group buy</b><span class="gbn"><strong id="gbCount">0</strong> orders so far</span></div>
+            <details class="gbd"><summary>Group-buy tiers and what’s unlocked</summary>
+            <div id="tiers"></div>
+            <p id="nextTier" class="fine"></p>
+            </details>
+            <p class="fine">Order count set by the seller. Group-buy promotions are not deducted from your initial payment. Eligible promotional savings will be calculated and refunded after the batch order closes.</p>
+          </div>
+        </div>
+      </div>
+      <div class="sfoot">
+        <p class="fine quoteline" id="quoteLine" hidden></p>
+        <details class="promo" id="refundBox" hidden>
+          <summary class="ln promoh"><span>Estimated group-buy refund <em>after the batch closes, not deducted</em></span><b id="refund"></b></summary>
+          <div id="promoLines"></div>
+        </details>
+        <p class="fine" id="priceNote" role="status" hidden><span id="priceMsg"></span> <button type="button" class="mini" id="priceRetry" hidden>Try again</button></p>
+        <button type="button" id="submit" class="primary">Review and submit order</button>
+        <p id="err" class="err" role="alert"></p>
+      </div>
+    </section>
+  </div>
+
+  <form class="controls" id="f" novalidate>
+    <!-- Group-buy progress, kept in view at the top of the options on laptops (2026-12-02). Filled by
+         renderTiers() in app.js from the same data as the group-buy box in the estimate. Hidden on phones. -->
+    <div class="gbbar" id="gbBar" role="group" aria-label="Group buy progress">
+      <div class="gbbar-h"><span class="live" aria-hidden="true"></span><b>Group buy</b><span class="gbbar-n"><strong id="gbBarCount">0</strong> orders so far</span></div>
+      <div class="gbbar-track" aria-hidden="true"><span class="gbbar-fill" id="gbBarFill"></span></div>
+      <p class="gbbar-line" id="gbBarCur"></p>
+      <p class="gbbar-line" id="gbBarNext"></p>
+    </div>
+    <fieldset class="panel"><legend>Case</legend>
+      <div class="cases" id="cases"></div>
+      <p class="note" id="caseNote"></p>
+      <p class="note">Standard, vertical, fully customised and dual cases can't be ordered on this page yet.</p>
+    </fieldset>
+
+    <fieldset class="panel"><legend>Frame</legend><div class="sw" id="frames"></div></fieldset>
+
+    <fieldset class="panel"><legend>Background</legend><div class="sw" id="bgs"></div></fieldset>
+
+    <fieldset class="panel"><legend>Lighting</legend>
+      <div class="seg" id="leds"></div>
+      <div id="ledLocWrap"><p class="lab">LED position</p><div class="seg" id="ledLocs"></div></div>
+      <p class="note" id="ledNote"></p>
+    </fieldset>
+
+    <fieldset class="panel"><legend>Name plate</legend>
+      <div class="seg" id="texts"></div>
+      <label for="rank">Rank and name</label><input id="rank" data-k="rank" maxlength="40" aria-describedby="rankErr"><p class="err fielderr" id="rankErr" hidden></p>
+      <label for="batch">Lines below your name <span class="muted">(up to 5, one per line)</span></label><textarea id="batch" data-k="batch" rows="5" maxlength="400"placeholder="140/25 OCC&#10;Alpha Wing&#10;Commissioned on 6th December 2025"></textarea>
+      <div id="dualWrap">
+        <label for="rank2">Second plate: rank and name</label><input id="rank2" data-k="rank2" maxlength="40">
+        <label for="batch2">Second plate: batch line</label><input id="batch2" data-k="batch2" maxlength="60">
+      </div>
+    </fieldset>
+
+    <fieldset class="panel"><legend>Unit logos</legend>
+      <p class="note" id="logoNote"></p>
+      <div class="chips" id="logoChips"></div>
+      <p class="lab">Add a logo</p>
+      <div class="seg" id="logoType"></div>
+      <div id="logoShapeWrap"><label for="logoShape">Shape</label><select id="logoShape"></select></div>
+      <div class="two" id="logoDims">
+        <div><label for="logoW" id="logoWLab">Width (cm)</label><input id="logoW" type="number" inputmode="decimal" min="2" max="30" step="0.5" value="8"></div>
+        <div id="logoHWrap"><label for="logoH">Height (cm)</label><input id="logoH" type="number" inputmode="decimal" min="2" max="30" step="0.5" value="8"></div>
+      </div>
+      <div class="add"><input id="logoIn" maxlength="24" placeholder="Unit name, e.g. 3 Guards" aria-label="Logo name"><button type="button" class="mini" id="logoAdd">Add</button></div>
+      <p class="note" id="logoDimNote">Sizes are your estimate and the preview draws your logo to scale. The seller confirms the final size in the draft.</p>
+    </fieldset>
+
+    <fieldset class="panel" id="badgeSet"><legend>Badges and epaulettes</legend>
+      <p class="lab">Uniform</p>
+      <div class="seg" id="uniforms"></div>
+      <div id="badgeChips"></div>
+      <div class="setall"><span>Set all to:</span><button type="button" class="mini" data-all="self">I'll provide</button><button type="button" class="mini" data-all="seller">Seller buys</button></div>
+      <p class="note">Items you provide have no extra charge and must reach the workshop before manufacturing starts. Items the seller buys are charged at store prices, which change, so most are quoted by the seller. Metal shoulder tabs are <span id="tabPrice" class="pr">$5</span>.</p>
+      <p class="note">Every item moves on its own in the preview, including each epaulette. Tap × to remove one; the rest stay where you put them.</p>
+      <div id="quick"></div>
+      <label for="badgeCat">Add something else</label>
+      <select id="badgeCat"></select>
+      <div id="otherWrap">
+        <label for="badgeShape">Shape</label><select id="badgeShape"></select>
+        <div class="two">
+          <div><label for="badgeW">Width (cm)</label><input id="badgeW" type="number" inputmode="decimal" min="1" max="40" step="0.5" value="6"></div>
+          <div id="badgeHWrap"><label for="badgeH">Height (cm)</label><input id="badgeH" type="number" inputmode="decimal" min="1" max="40" step="0.5" value="4"></div>
+        </div>
+        <p class="note">For items not sold at eMart, like a coin, name tag or keepsake. Rough sizes keep the preview to scale.</p>
+      </div>
+      <div class="add"><input id="badgeIn" maxlength="24" aria-label="Item name"><button type="button" class="mini" id="badgeAdd">Add</button></div>
+    </fieldset>
+
+    <fieldset class="panel" id="photoSet"><legend>Photo frame</legend>
+      <div class="seg" id="photoOn"></div>
+      <div id="photoWrap"><p class="lab">How you'll send your commissioning photo <span class="muted">(1 free photo from OCS)</span></p><div class="seg" id="photo"></div>
+      <p class="note">Crop and edit the photo before sending. The workshop prints it as received.</p></div>
+    </fieldset>
+
+    <fieldset class="panel"><legend>Creed</legend>
+      <label class="chk" id="creedAddWrap"><input type="checkbox" id="creedAdd" data-k="creedAdd"> Add a creed plate (+$15)</label>
+      <div id="creedWrap">
+        <label for="creed">Creed</label><input id="creed" data-k="creed" maxlength="40" placeholder="Officer's Creed, Guards Creed, Recon Creed">
+        <div id="creedStyleWrap"><p class="lab">Creed style</p><div class="seg" id="creedStyle"></div></div>
+      </div>
+    </fieldset>
+
+    <fieldset class="panel"><legend>Callsign or characters on background</legend>
+      <div class="seg" id="callYN"></div>
+      <div id="callWrap">
+        <label for="callText">Text for background <span class="muted">(original characters, no Hanyu Pinyin)</span></label>
+        <input id="callText" data-k="callText" maxlength="16">
+        <p class="lab">Font colour</p><div class="sw small" id="callColors"></div>
+      </div>
+    </fieldset>
+
+    <fieldset class="panel"><legend>Delivery and details</legend>
+      <div class="seg" id="delivery"></div>
+      <div id="addrWrap" class="addr" hidden>
+        <p class="fine">Delivery within Singapore only.</p>
+        <label for="addrStreet">Block and street *</label><input id="addrStreet" data-k="addrStreet" maxlength="120" autocomplete="address-line1" aria-describedby="addrStreetErr"><p class="err fielderr" id="addrStreetErr" hidden></p>
+        <div class="two">
+          <div><label for="addrUnit">Unit no. <span class="muted">(optional)</span></label><input id="addrUnit" data-k="addrUnit" maxlength="20" autocomplete="address-line2" placeholder="#05-12"></div>
+          <div><label for="addrPostal">Postal code *</label><input id="addrPostal" data-k="addrPostal" inputmode="numeric" maxlength="6" autocomplete="postal-code" aria-describedby="addrPostalErr"><p class="err fielderr" id="addrPostalErr" hidden></p></div>
+        </div>
+      </div>
+      <p class="lab">Instructor gift plaque, 10% off</p>
+      <div class="seg" id="instructor"></div>
+      <div class="two">
+        <div><label for="email">Email *</label><input id="email" type="email" data-k="email" autocomplete="email" aria-describedby="emailErr"><p class="err fielderr" id="emailErr" hidden></p></div>
+        <div><label for="phone">Phone *</label><input id="phone" type="tel" data-k="phone" autocomplete="tel" aria-describedby="phoneErr"><p class="err fielderr" id="phoneErr" hidden></p></div>
+      </div>
+      <label for="notes">Questions</label><textarea id="notes" data-k="notes" rows="3" maxlength="1000"placeholder="We'll reply on WhatsApp"></textarea>
+    </fieldset>
+  </form>
+</main>
+
+<div class="zoom" id="zoom" hidden role="dialog" aria-modal="true" aria-label="Enlarged preview">
+  <div class="zbar"><span>Drag the items to arrange them. Press Esc to close.<span class="rot"> Turn your phone sideways for a bigger view.</span></span><span class="ztools"><button type="button" class="mini" id="zlights">Lights</button><button type="button" class="mini" id="zclose">Close</button></span></div>
+  <div class="zbox" id="zbox"></div>
+</div>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mh">
+  <div class="sheet">
+    <div class="mhead"><h2 id="mh">Review and pay deposit</h2><button type="button" class="mini" id="mclose">Back to design</button></div>
+    <p class="fine" id="mnote"></p>
+
+    <!-- Checkout (refined 2026-12-02). Display only: every figure comes from price()/orderMoney() and
+         rows(); rows() is also the summary sent to the server and is not changed here. -->
+    <div id="rv">
+      <section class="rstep" aria-labelledby="rs1">
+        <h3 id="rs1"><span class="num" aria-hidden="true">1</span>Check your order</h3>
+        <div class="mgrid">
+          <div class="mleft">
+            <img id="mimg" alt="Mockup of the designed sword case">
+            <div class="mprice" aria-label="Price">
+              <div id="mlines"></div>
+              <div class="mtot"><span id="mtotLab">Amount payable</span><strong id="mtotal"></strong></div>
+              <p class="fine" id="mquote" hidden></p>
+              <div class="mdue">
+                <div class="now"><span>Due now</span><b id="mdep"></b><small>Deposit by PayNow</small></div>
+                <div><span>After you approve the draft</span><b id="mbal"></b><small>Balance</small></div>
+              </div>
+              <p class="fine mrefund" id="mrefund" hidden></p>
+            </div>
+          </div>
+          <div class="mright">
+            <details class="mcase" id="mcase" open><summary><span>Your case</span> <span class="muted" id="mcaseN"></span></summary>
+              <table><tbody id="mrows"></tbody></table></details>
+            <div class="mwho"><h4>Your details</h4><dl id="mwho"></dl></div>
+            <div class="mact"><button type="button" class="mini" id="copy">Copy order summary</button><span id="copied" class="fine" role="status"></span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="rstep" aria-labelledby="rs2">
+        <h3 id="rs2"><span class="num" aria-hidden="true">2</span><span>Pay the <span id="depTitle">$50</span> deposit by PayNow</span></h3>
+        <div class="pay">
+          <div class="qr" id="qrBox"></div>
+          <div>
+            <dl class="paydl">
+              <dt>Pay to</dt><dd id="payName"></dd>
+              <dt>Amount</dt><dd><strong id="payAmt"></strong></dd>
+              <dt>Reference<br><span class="muted">your name</span></dt><dd><strong class="ref" id="payRef"></strong><button type="button" class="mini" id="copyRef">Copy</button><span id="refCopied" class="fine" role="status"></span></dd>
+            </dl>
+            <p class="payhint">Enter your name exactly as shown in the PayNow reference or comments field, so the seller can match your payment. Keep a screenshot of the confirmation for step 3.</p>
+            <div class="paynote">
+              <p class="fine" id="balNote"></p>
+              <p class="fine" id="refundNote"></p>
+              <p class="fine" id="qrHelp">On your phone? Save the QR image, then use “scan from gallery” in your bank app.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="rstep" aria-labelledby="rs3">
+        <h3 id="rs3"><span class="num" aria-hidden="true">3</span>Add proof of payment</h3>
+        <!-- The real file input covers the drop area (transparent), so tapping, keyboard and dropping a
+             file all use the browser's own picker and the same change handler. -->
+        <div class="drop" id="proofDrop">
+          <input type="file" id="proofFile" accept="image/*" aria-describedby="proofHelp" aria-label="Screenshot of the payment">
+          <span class="drop-t"><span class="drop-new">Add your payment screenshot</span><span class="drop-has">Replace screenshot</span></span>
+          <span class="drop-s" id="proofHelp">Tap to choose, or drop it here. A screenshot or photo of the PayNow confirmation: JPEG, PNG, WebP or HEIC. PDFs aren’t accepted.</span>
+        </div>
+        <div class="proofprev" id="proofPrev" hidden><img id="proofImg" alt="Your payment screenshot"><span id="proofName"></span><button type="button" class="mini" id="proofRm">Remove</button></div>
+        <p class="err" id="proofErr" role="alert"></p>
+        <label class="chk consent"><input type="checkbox" id="consent"> <span>I agree to the seller collecting and using my name, email and phone number to process this order and contact me about it.</span></label>
+      </section>
+
+      <!-- Always in view at the bottom of the review: the status, why Submit is locked, and Submit. -->
+      <div class="mfoot">
+        <p class="err" id="sent" role="status" aria-live="polite"></p>
+        <p class="fine" id="pendNote" hidden>Your order is locked until it’s confirmed, so nothing in it can change now.</p>
+        <p class="fine" id="lockMsg"></p>
+        <button type="button" class="primary" id="send" disabled>Submit order</button>
+      </div>
+    </div>
+
+    <div id="done" hidden>
+      <p class="donek">Order received</p>
+      <h3 class="doneno" id="doneNo" tabindex="-1"></h3>
+      <p class="donekeep">Keep this order number.</p>
+      <p id="donePrice" hidden></p>
+      <ol class="donesteps">
+        <li><b>Deposit check</b><span>The seller checks your deposit in their bank and emails you once it’s confirmed.</span></li>
+        <li><b>Your draft</b><span>They then prepare a draft of your case for you to approve.</span></li>
+        <li><b>Balance</b><span>The balance is paid after you approve the draft.</span></li>
+      </ol>
+      <p class="fine" id="doneRef"></p>
+      <button type="button" class="primary" id="doneClose">Done</button>
+    </div>
+  </div>
+</div>
+
+<script src="config.js?v=2026-12-02.5" onerror="SC_CONFIG_FAILED=1"></script>
+<script src="data.js?v=2026-12-02.5" onerror="SC_MISSING=1;scStale('missing')"></script>
+<script src="draw.js?v=2026-12-02.5" onerror="SC_MISSING=1;scStale('missing')"></script>
+<script src="app.js?v=2026-12-02.5" onerror="SC_MISSING=1;scStale('missing')"></script>
+<script>
+// Laptop layout (2026-12-02): the details (deposit, group buy, remove add-ons) fold behind the "Details"
+// button in the estimate's title row, so the estimate fits beside the case without scrolling; on phones
+// and short windows, where the estimate sits in the page, they are always shown. The media query must
+// match the laptop block in styles.css.
+(function () { var m = matchMedia('(min-width: 901px) and (min-height: 720px)'), d = document.getElementById('sdet'), t = document.getElementById('sdetT');
+  var show = function (v) { d.hidden = !v; t.setAttribute('aria-expanded', String(v)); };
+  var set = function () { show(!m.matches); }; set(); m.addEventListener('change', set);
+  t.addEventListener('click', function () { show(d.hidden); });
+  // The left column fills the screen below wherever it starts (under the page header at the top of the
+  // page, 12 px from the top once scrolled), so Review is visible from the first screen.
+  var left = document.querySelector('.left'), last = -1, fit = function () {
+    var t = Math.max(12, Math.round(left.getBoundingClientRect().top)); if (t === last) return; last = t;
+    document.documentElement.style.setProperty('--lt', t + 'px'); };
+  addEventListener('scroll', fit, { passive: true }); addEventListener('resize', fit); fit(); })();
+</script>
+<script>
+// Every script must report this page's version. An old cached script reports none, so ordering is
+// blocked even if that old script already ran.
+(function () { var v = window.SC_V || {}, V = window.SC_ASSETS; if (v.data !== V || v.draw !== V || v.app !== V) scStale(window.SC_MISSING ? 'missing' : 'mismatch'); })();
+</script>
+</body>
+</html>

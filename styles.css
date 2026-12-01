@@ -1,0 +1,393 @@
+/* VOICE everyday product tool, proud and tidy like a parade-ground keepsake
+   IDEA the workshop's display case on the counter, with the order slip beside it
+   PICTURE the live sword case drawn large: frame, lining, sword, plates, logos, LED glow
+   COLOUR jet black band, white ground, champagne gold accent; case colours come from the catalogue
+   TYPE Cinzel 600 for headings, Barlow for text
+   LAYOUT laptop: case and estimate left, both fixed in view, order steps right (scroll); phone: title, sticky case, steps, estimate
+   TOKENS (:root) colours follow the theme through light-dark(); type (--f-*, --fs-*), radii (--r-*), depth (--sh-*) and
+   motion (--ease, --dur-fast) are shared; components use these instead of raw values. Catalogue colours (frames,
+   backgrounds) come from data.js and are drawn in the SVG, not here. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f0d0b);--ink:light-dark(#1c1914,#efe9dd);--mut:light-dark(#655d50,#ada493);--sf:light-dark(#f6f4f0,#191612);--ed:light-dark(#ddd6c9,#332d24);--on:light-dark(#9a7628,#d6b46a);--tint:light-dark(#f6f0e2,#2a241a);--pb:light-dark(#15120e,#d6b46a);--pt:light-dark(#e9cf8f,#15120e);--stage:light-dark(#ebe8e3,#1c1915);--err:light-dark(#b3261e,#ff8a80);
+  /* type */
+  --f-head:Cinzel,"Times New Roman",serif;--f-text:Barlow,system-ui,sans-serif;--f-num:"Barlow Condensed",sans-serif;
+  --fs-xs:13px;--fs-sm:14px;--fs-md:15px;--fs-base:16px;--fs-lg:17px;
+  /* radii */
+  --r-xxs:2px;--r-xs:4px;--r-sm:6px;--r-md:8px;--r-lg:10px;--r-xl:12px;--r-2xl:14px;--r-pill:20px;--r-round:50%;
+  /* fixed surfaces that do not follow the theme: the header band and the full-screen preview */
+  --band:#15120e;--band-ink:#f3ead6;--band-gold:#c9a54c;--band-title:#e9cf8f;--band-sub:#d9d1c1;--band-mut:#b9ab8e;
+  --zoom-bg:#0d0b09;--zoom-ink:#efe9dd;--zoom-btn:#1c1915;--zoom-edge:#4a4234;
+  --drag-ring:#ffd54a;--live:#2fbf71;--backdrop:rgba(10,12,8,.6);--qr-bg:#fff;
+  /* depth */
+  --sh-down:0 6px 12px rgba(0,0,0,.12);--sh-up:0 -6px 16px rgba(0,0,0,.12);--sh-float:0 10px 16px -12px rgba(0,0,0,.5);--sh-foot:0 -12px 18px -14px rgba(0,0,0,.65);--sh-case:drop-shadow(0 10px 14px rgba(0,0,0,.28));
+  /* motion */
+  --ease:cubic-bezier(.2,.7,.2,1);--dur-fast:.22s;
+  --focus:3px solid var(--on)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:var(--fs-base)/1.5 var(--f-text);overflow-x:clip}
+[hidden]{display:none!important}
+h1,h2,legend{font-family:var(--f-head);font-weight:600;letter-spacing:.01em;line-height:1.1}
+.wrap{max-width:1640px;margin:0 auto;padding-inline:max(16px,3vw)}
+.top{background:var(--band);color:var(--band-ink);border-bottom:3px solid var(--band-gold)}
+.hdr{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;padding-block:22px 20px}
+.hdr h1{margin:0;font-size:clamp(30px,4vw,44px);color:var(--band-title)}
+.hdr .sub{margin:6px 0 0;color:var(--band-sub)}
+.hdr .demo{margin:0;font-size:var(--fs-sm);color:var(--band-mut)}
+.app{display:grid;grid-template-columns:minmax(0,2fr) minmax(360px,1fr);gap:24px;padding-block:24px 56px;align-items:start}
+/* Laptop: see the block at the end (2026-12-02): on tall-enough windows the whole left column (case and estimate) stays in view; in short windows only the preview card (with the order bar) sticks and the summary scrolls with the page. */
+.left{display:grid;gap:16px;align-self:stretch;align-content:start}
+.stage{background:var(--stage);border-radius:var(--r-2xl);padding:12px 12px 8px;position:sticky;top:12px;z-index:5}
+.case-wrap{position:relative;filter:var(--sh-case)}
+/* Preview change (2026-12-02): a copy of the previous drawing, laid over #pv (never inside it), fades out. */
+.pv-fade{position:absolute;pointer-events:none;opacity:1;will-change:opacity}
+.pv-fade.out{opacity:0;transition:opacity .3s var(--ease)}
+#pv{display:block;width:100%;height:auto;margin:0 auto;max-height:calc(100vh - 230px)}
+#pv[data-o=v]{width:auto;height:min(60vh,580px)}
+.it{cursor:grab;touch-action:none;outline:none}
+.it.drag{cursor:grabbing}
+.it:focus-visible .hit,.it.drag .hit{stroke:var(--drag-ring);stroke-width:3;stroke-dasharray:7 5}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px;font-size:var(--fs-sm);color:var(--mut)}
+.bar .hint{flex:1 1 100%}
+.bar .mini{min-height:44px}
+/* Order bar: amount payable, the estimated refund kept apart, why Review is unavailable, and Review. */
+.obar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-left:auto;color:var(--ink)}
+.obar-sum{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25;min-width:0}
+.obar-pay{font-size:var(--fs-sm);color:var(--mut);white-space:nowrap}
+.obar-pay strong{font:700 22px/1.1 var(--f-num);color:var(--ink);font-variant-numeric:tabular-nums;margin-left:2px}
+.obar-ref{display:inline-flex;align-items:center;min-height:44px;margin:-11px 0 -9px;padding:0 2px;border:0;background:none;color:var(--mut);font:500 var(--fs-xs) var(--f-text);cursor:pointer;text-align:left}
+.obar-ref b{color:var(--ink);font-weight:600;margin:0 3px;font-variant-numeric:tabular-nums}
+.obar-ref::after{content:"\25BE";margin-left:4px}
+.obar-ref[aria-expanded=true]::after{content:"\25B4"}
+.obar-status{font-size:var(--fs-xs);color:var(--err)}
+.obar .obar-go{width:auto;margin:0;min-height:48px;padding:0 20px;font-size:var(--fs-base);white-space:nowrap}
+.obar-retry{min-height:44px}
+.obar-panel{flex-basis:100%;border-top:1px solid var(--ed);padding:6px 2px 2px;font-size:var(--fs-sm)}
+.obar-panel .ln{font-size:var(--fs-sm);color:var(--mut)}
+.obar-ph{margin:0 0 4px;font-weight:600;color:var(--ink)}
+.fielderr{margin:6px 0 0;min-height:0}
+.obar-q{font-size:var(--fs-xs);color:var(--mut);margin-left:4px;white-space:nowrap}
+.quoteline{margin:0 0 6px}
+.addr{margin:4px 0 12px}
+.addr .fine{margin:0 0 8px}
+.estnote{margin:0 0 10px;padding:8px 12px;border-radius:var(--r-md);background:var(--tint);border:1px solid var(--ed);font-size:var(--fs-sm);color:var(--ink)}
+.est .pr::after{content:" est."}
+.est .gbn::after{content:" (fallback)";font-size:var(--fs-xs);color:var(--mut)}
+.est .promoh em::after{content:" \00B7 fallback estimate"}
+.panel{border:1px solid var(--ed);border-radius:var(--r-xl);padding:16px 18px 18px;background:var(--bg);margin:0}
+.summary h2{margin:0 0 10px;font-size:24px}
+.ln{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--ed);font-size:var(--fs-md)}
+.ln em{font-style:normal;color:var(--mut);font-size:var(--fs-xs)}
+.ln b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0 4px}
+.total strong{font:700 clamp(30px,3.6vw,40px)/1 var(--f-num);white-space:nowrap}
+.fine{font-size:var(--fs-sm);color:var(--mut);margin:6px 0}
+.muted{color:var(--mut);font-weight:400}
+.gb{margin-top:12px;padding:12px 14px;border-radius:var(--r-lg);background:var(--sf)}
+.gbh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.gbn{margin-left:auto;font-variant-numeric:tabular-nums}
+.gbn strong{font-size:20px}
+.live{width:9px;height:9px;border-radius:var(--r-round);background:var(--live);box-shadow:0 0 0 0 rgba(47,191,113,.6)}
+@media(prefers-reduced-motion:no-preference){.live{animation:pulse 1.8s infinite}.track .fill{transition:width 1.2s ease-out}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(47,191,113,.55)}70%{box-shadow:0 0 0 8px rgba(47,191,113,0)}100%{box-shadow:0 0 0 0 rgba(47,191,113,0)}}
+.brow{display:grid;grid-template-columns:minmax(0,1fr) auto 36px;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--ed)}
+.brow .bn{font-size:var(--fs-md);overflow-wrap:anywhere}
+.brow .bn em{font-style:normal;color:var(--mut);font-size:var(--fs-xs)}
+.src{display:inline-flex;border:1px solid var(--ed);border-radius:var(--r-md)}
+.src button:first-child{border-radius:calc(var(--r-md) - 1px) 0 0 calc(var(--r-md) - 1px)}
+.src button:last-child{border-radius:0 calc(var(--r-md) - 1px) calc(var(--r-md) - 1px) 0}
+.src button{min-height:36px;padding:4px 10px;border:0;background:var(--bg);color:var(--ink);font:500 var(--fs-xs) var(--f-text);cursor:pointer}
+.src button[aria-pressed=true]{background:var(--tint);box-shadow:inset 0 0 0 2px var(--on);font-weight:600}
+.brow .x{width:36px;height:36px;border:0;background:none;color:var(--ink);font-family:inherit;font-size:20px;cursor:pointer;border-radius:var(--r-round)}
+.setall{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:var(--fs-sm);color:var(--mut)}
+.track{position:relative;height:8px;border-radius:var(--r-xs);background:var(--ed);margin:4px 0 26px}
+.track .fill{position:absolute;inset:0 auto 0 0;border-radius:var(--r-xs);background:var(--on)}
+.track i{position:absolute;top:-3px;width:14px;height:14px;margin-left:-7px;border-radius:var(--r-round);background:var(--bg);border:2px solid var(--ed)}
+.track i.on{border-color:var(--on);background:var(--on)}
+.track .tk{position:absolute;top:14px;transform:translateX(-50%);font-size:var(--fs-xs);color:var(--mut);font-variant-numeric:tabular-nums}
+.primary{width:100%;min-height:50px;margin-top:12px;border:0;border-radius:var(--r-lg);background:var(--pb);color:var(--pt);font:600 var(--fs-lg) var(--f-text);cursor:pointer}
+.primary:hover{filter:brightness(1.08)}
+.err{color:var(--err);font-size:var(--fs-sm);margin:8px 0 0;min-height:1em}
+.mini{min-height:36px;padding:4px 12px;border:1px solid var(--ed);border-radius:var(--r-md);background:var(--bg);color:var(--ink);font:500 var(--fs-sm) var(--f-text);cursor:pointer}
+.mini[aria-pressed=true]{border-color:var(--on);background:var(--tint)}
+/* Touch targets (2026-12-02): these controls stay visually compact (36-40 px) but get a 44 px tall tap area,
+   centred on the control, so a finger reaches them without changing the layout. */
+.mini,.chip button,.brow .x,.src button,.quick button{position:relative}
+.mini::before,.chip button::before,.brow .x::before,.src button::before,.quick button::before{content:"";position:absolute;left:0;right:0;top:50%;height:44px;transform:translateY(-50%)}
+.controls{display:grid;gap:16px}
+legend{font-size:20px;padding:0 6px;margin-left:-6px}
+.lab,label{display:block;font-weight:600;font-size:var(--fs-md);margin:14px 0 6px}
+.note{font-size:var(--fs-sm);color:var(--mut);margin:10px 0 0}
+input[type=text],input[type=email],input[type=tel],input[type=number],input:not([type]),textarea{width:100%;font:var(--fs-base) var(--f-text);color:var(--ink);background:var(--bg);border:1px solid var(--ed);border-radius:var(--r-md);padding:10px 12px;min-height:44px}
+input:focus-visible,textarea:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:var(--focus);outline-offset:2px}
+input.bad{border-color:var(--err);border-width:2px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button,.cases button,.sw button{border:1px solid var(--ed);border-radius:var(--r-lg);background:var(--bg);color:var(--ink);font:500 var(--fs-md) var(--f-text);cursor:pointer;text-align:left}
+.seg button{min-height:44px;padding:8px 14px}
+.seg small,.cases small,.sw small{display:block;color:var(--mut);font-size:var(--fs-xs)}
+/* Selected option: the border turns gold and an inner ring draws in (no width change, so nothing shifts). The
+   previous choice eases out and the new one eases in together; state comes from aria-checked, so rapid
+   changes always end on the right option. */
+.seg button[aria-checked=true],.cases button[aria-checked=true],.sw button[aria-checked=true]{border-color:var(--on);box-shadow:inset 0 0 0 1px var(--on);background:var(--tint)}
+@media(hover:hover){.seg button:not([aria-checked=true]):not(:disabled):hover,.cases button:not([aria-checked=true]):hover,.sw button:not([aria-checked=true]):hover{border-color:var(--mut)}}
+@media(prefers-reduced-motion:no-preference){.seg button,.cases button,.sw button{transition:border-color var(--dur-fast) var(--ease),box-shadow var(--dur-fast) var(--ease),background-color var(--dur-fast) var(--ease)}}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cases button{padding:10px 12px;display:grid;gap:2px}
+.cases .ic{width:40px;height:28px;margin-bottom:4px}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
+.sw.small{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
+.sw button{padding:6px 6px 8px;font-size:var(--fs-sm);line-height:1.2}
+.sw .chipc{display:block;height:34px;border-radius:var(--r-sm);margin-bottom:6px;border:1px solid rgba(0,0,0,.18)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:2px;padding:2px 2px 2px 12px;border-radius:var(--r-pill);background:var(--tint);font-size:var(--fs-md)}
+.chip button{width:36px;height:36px;border:0;background:none;color:var(--ink);font-family:inherit;font-size:20px;line-height:1;cursor:pointer;border-radius:var(--r-round)}
+.add{display:flex;gap:8px;margin-top:10px}
+.add input{flex:1}
+.add .mini{min-height:44px;padding-inline:18px}
+#priceRetry{min-height:44px}
+.promo{margin:2px 0 6px;padding:2px 12px 6px;border:1px solid var(--ed);background:var(--tint);border-radius:var(--r-md)}
+.promo .ln{font-size:var(--fs-sm);color:var(--mut)}
+.promo .ln:last-child{border-bottom:0}
+.promo .promoh{color:var(--ink);font-size:var(--fs-md);cursor:pointer;list-style:none;min-height:44px;align-items:center}
+.promo .promoh::-webkit-details-marker{display:none}
+.promo .promoh b::after{content:" \25BE";color:var(--mut)}
+.promo[open] .promoh b::after{content:" \25B4"}
+.gbd>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:var(--fs-sm);color:var(--mut)}
+.gbd[open]>summary{margin-bottom:6px}
+select{width:100%;font:var(--fs-base) var(--f-text);color:var(--ink);background:var(--bg);border:1px solid var(--ed);border-radius:var(--r-md);padding:10px 12px;min-height:44px}
+.clr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:10px}
+.qg{margin-top:12px}.qg p{margin:0 0 6px;font-weight:600;font-size:var(--fs-md)}
+.quick{display:flex;flex-wrap:wrap;gap:6px}
+.quick button{min-height:40px;padding:4px 12px;border:1px solid var(--ed);border-radius:var(--r-pill);background:var(--bg);color:var(--ink);font:500 var(--fs-sm) var(--f-text);cursor:pointer}
+.quick button:hover{border-color:var(--on);background:var(--tint)}
+.chk{display:flex;align-items:center;gap:10px;font-weight:500;margin-top:4px}
+.chk input{width:22px;height:22px;accent-color:var(--on)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}
+.zb{border-color:var(--on);font-weight:600}
+.zoom{position:fixed;inset:0;z-index:60;background:var(--zoom-bg);display:flex;flex-direction:column;padding:12px max(12px,2vw) 16px;color:var(--zoom-ink)}
+.zbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px;font-size:var(--fs-md);padding-bottom:10px}
+.ztools{display:flex;gap:8px}
+.zoom .mini{background:var(--zoom-btn);color:var(--zoom-ink);border-color:var(--zoom-edge)}
+.zbox{flex:1;min-height:0;display:grid;place-items:center}
+.zbox .case-wrap{width:100%}
+.zbox #pv{width:100%;height:auto;max-height:calc(100vh - 80px)}
+.rot{display:none}
+@media(max-width:700px) and (orientation:portrait){.rot{display:inline}}
+.modal{position:fixed;inset:0;z-index:50;background:var(--backdrop);display:grid;place-items:center;padding:16px}
+.sheet{background:var(--bg);color:var(--ink);border-radius:var(--r-2xl);max-width:1040px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:22px 24px 0}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.mhead h2{margin:0;font-size:24px}
+.mgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin-top:12px;align-items:start}
+.mgrid img{width:100%;border-radius:var(--r-md);background:var(--stage);padding:10px}
+.mgrid table{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+.mgrid th{text-align:left;font-weight:600;color:var(--mut);padding:6px 10px 6px 0;vertical-align:top;white-space:nowrap}
+.mgrid td{padding:6px 0;border-bottom:1px solid var(--ed);overflow-wrap:anywhere}
+.mact{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:0}
+/* review screen */
+.rstep{border-top:1px solid var(--ed);padding:20px 0 8px;margin-top:14px}
+.rstep h3,.doneno{font-family:var(--f-head);font-weight:600;font-size:20px;line-height:1.2;margin:0 0 6px;display:flex;align-items:center;gap:10px}
+.num{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:var(--r-round);background:var(--pb);color:var(--pt);font:700 var(--fs-md) var(--f-text);flex:none}
+.pay{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;align-items:start;margin-top:8px}
+.qr{display:grid;gap:8px;justify-items:center}
+.qr img{width:200px;height:200px;object-fit:contain;background:var(--qr-bg);border-radius:var(--r-md);border:1px solid var(--ed)}
+.qr .ph{width:200px;height:200px;display:grid;place-items:center;text-align:center;padding:16px;border:2px dashed var(--ed);border-radius:var(--r-md);color:var(--mut);font-size:var(--fs-sm)}
+.paydl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;margin:0 0 6px;align-items:center}
+.paydl dt{color:var(--mut);font-size:var(--fs-sm)}
+.paydl dd{margin:0;display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+.paydl strong{font:700 22px/1 var(--f-num);font-variant-numeric:tabular-nums}
+.ref{letter-spacing:.03em;overflow-wrap:anywhere;padding:6px 10px;border-radius:var(--r-md);background:var(--tint);border:1px solid var(--on);font-size:22px}
+input[type=file]{font:var(--fs-md) var(--f-text);max-width:100%}
+.proofprev{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px;padding:8px 10px 8px 8px;border:1px solid var(--ed);border-radius:var(--r-lg);background:var(--sf);font-size:var(--fs-sm)}
+.proofprev img{width:72px;height:72px;object-fit:cover;border-radius:var(--r-sm);border:1px solid var(--ed)}
+.proofprev img:not([src]){display:none}
+.consent{align-items:flex-start;min-height:44px;margin-top:16px;padding:6px 0;font-size:var(--fs-md)}
+.consent input{flex:none;margin-top:1px;width:22px;height:22px}
+.primary:disabled{opacity:.45;cursor:not-allowed;filter:none}
+#done{text-align:center;padding:24px 8px;max-width:600px;margin:0 auto}
+.donek{margin:0;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.08em;font-size:var(--fs-sm)}
+.doneno{justify-content:center;font-size:clamp(34px,6vw,48px);margin:6px 0 14px;color:var(--on)}
+.doneno:focus{outline:none}
+@media(max-width:900px){
+.app{grid-template-columns:minmax(0,1fr);padding-top:0}
+.left{display:contents}
+.stage{position:sticky;top:0;z-index:5;order:1;border-radius:0 0 var(--r-2xl) var(--r-2xl);margin-inline:calc(-1*max(16px,3vw));padding:10px max(16px,3vw) 6px;box-shadow:var(--sh-down)}
+/* Phone: the order bar is fixed to the bottom (safe area aware); the page leaves room for it. */
+.stage .obar{position:fixed;left:0;right:0;bottom:0;z-index:6;margin:0;flex-wrap:nowrap;justify-content:space-between;padding:8px max(16px,3vw) calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--ed);box-shadow:var(--sh-up)}
+.obar-sum{align-items:flex-start}
+.obar-panel{position:absolute;left:0;right:0;bottom:100%;max-height:50vh;overflow:auto;padding:10px max(16px,3vw);background:var(--bg);border-top:1px solid var(--ed);box-shadow:var(--sh-up)}
+body{padding-bottom:calc(var(--obar-h,76px) + 12px)}
+html{scroll-padding-bottom:calc(var(--obar-h,76px) + 16px)}
+.typing .stage .obar{display:none}
+#pv{max-height:40vh}
+#pv[data-o=v]{height:34vh}
+.controls{order:2}
+.summary{order:3}
+.bar .hint{display:none}
+.pay{grid-template-columns:minmax(0,1fr)}
+}
+/* Phone landscape and short windows (incl. 200% zoom): the preview stops sticking so controls get the height; the order bar is one row. */
+@media(max-width:900px) and (max-height:500px){
+.stage{position:relative;box-shadow:none}
+#pv{max-height:70vh}
+.stage .obar{padding-block:6px calc(6px + env(safe-area-inset-bottom))}
+.obar-sum{flex-direction:row;flex-wrap:wrap;align-items:center;gap:0 14px}
+}
+@media(prefers-reduced-motion:no-preference){.glow{transition:opacity .35s}}
+/* The estimate is its own card under the case (2026-12-02). Header: title and total; footer:
+   refund, notices and Review, always visible; between them the price lines in two columns and the
+   folded details. */
+.shead{display:flex;justify-content:space-between;align-items:baseline;gap:8px 16px;flex-wrap:wrap}
+.shead h2{margin:0}
+.shead .total{padding:0;gap:12px}
+.sdet{margin-top:8px}
+.sdet-t{display:none}
+.sfoot{margin-top:4px}
+.sfoot .promo{margin-top:8px}
+/* Laptop with enough height: the whole left column (case + estimate) stays in view; only the order
+   steps on the right scroll. The case gives up a little height so the estimate fits without scrolling. */
+@media(min-width:901px) and (min-height:720px){
+.left{position:sticky;top:12px;align-self:start;height:calc(100vh - var(--lt,12px) - 12px);display:flex;flex-direction:column;gap:12px}
+.stage{position:relative;top:auto;flex:none}
+#pv{max-height:calc(100vh - 500px)}
+/* the estimate card below is always visible, so the order bar's copy of the total and button is not needed here */
+.stage .obar{display:none}
+.summary{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:14px 18px 12px}
+.summary h2{font-size:22px}
+.shead .total strong{font-size:32px}
+.sbody{flex:1 1 auto;min-height:0;overflow:hidden auto;margin-top:6px;scrollbar-width:thin}
+#lines{columns:2;column-gap:28px}
+#lines .ln{break-inside:avoid;font-size:var(--fs-sm);padding:5px 0}
+.sfoot{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;border-top:1px solid var(--ed);padding-top:8px}
+.sfoot>*{flex:1 1 100%}
+/* refund line and Review share one row; the notices and errors take their own rows */
+.sfoot .promo{flex:1 1 260px;margin:0}
+.sfoot .primary{flex:0 0 auto;width:auto;min-width:260px;margin:0 0 0 auto;padding-inline:24px}
+.sfoot .fine{margin:0;order:-1}
+/* empty error line takes no space but stays rendered, so its role=alert is announced when text appears */
+.sfoot .err{margin:0;min-height:0}
+.sdet{margin-top:6px;padding-top:4px;border-top:1px solid var(--ed)}
+/* Details toggle: sits after the title, a 44 px target */
+.sdet-t{display:inline-flex;align-items:center;min-height:44px;margin:-10px auto -10px 4px;padding:0 10px;border:0;border-radius:var(--r-md);background:none;color:var(--mut);font:500 var(--fs-sm) var(--f-text);cursor:pointer}
+.sdet-t::after{content:"\25BE";margin-left:6px}
+.sdet-t[aria-expanded=true]::after{content:"\25B4"}
+.sdet-t:hover{color:var(--ink)}
+.shead{flex-wrap:nowrap}
+/* the price notice beside Review (#priceNote) shows in exactly the same states and says more, so the top copy is left out here */
+.summary .estnote{display:none}
+/* the hint sits beside the preview buttons when there is room */
+.bar .hint{flex:1 1 320px}
+}
+/* Group-buy bar (2026-12-02): kept in view at the top of the options on laptops and desktops (the site's
+   901 px breakpoint), filled by renderTiers(). Phones keep the group-buy box in the estimate only. */
+.gbbar{display:none}
+@media(min-width:901px){
+.gbbar{display:grid;gap:6px;position:sticky;top:12px;z-index:4;padding:10px 14px 11px;border:1px solid var(--ed);border-radius:var(--r-xl);background:var(--bg);box-shadow:var(--sh-float)}
+.gbbar-h{display:flex;align-items:center;gap:8px;font-size:var(--fs-md);min-height:24px}
+.gbbar-n{margin-left:auto;font-size:var(--fs-sm);color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.gbbar-n strong{font:700 20px/1 var(--f-num);color:var(--ink);margin-right:3px}
+.gbbar-track{height:4px;border-radius:var(--r-xxs);background:var(--ed);overflow:hidden}
+.gbbar-fill{display:block;height:100%;border-radius:var(--r-xxs);background:var(--on);transform-origin:0 50%;transform:scaleX(0)}
+.gbbar-line{margin:0;font-size:var(--fs-xs);line-height:18px;color:var(--mut)}
+.gbbar-line:empty{display:none}
+#gbBarCur{color:var(--ink)}
+/* a control reached by keyboard never ends up hidden under the bar */
+html{scroll-padding-top:140px}
+}
+@media(min-width:901px) and (prefers-reduced-motion:no-preference){.gbbar-fill{transition:transform .8s var(--ease)}}
+/* Sliding selection indicator (2026-12-02; every option group, Case to Delivery). One glass-like ring per group travels
+   between choices; the selected button's own ring and tint step aside so there is only one. Without
+   JavaScript the group never gets .has-ind and keeps the normal selected style. */
+.has-ind{position:relative}
+.has-ind [role=radio][aria-checked=true]{border-color:var(--ed);box-shadow:none;background:var(--bg)}
+.sel-ind{position:absolute;left:0;top:0;z-index:1;pointer-events:none;border-radius:var(--r-lg);border:1px solid var(--on);
+  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 42%),rgba(214,180,106,.10);
+  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0) 42%),color-mix(in srgb,var(--on) 11%,transparent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px color-mix(in srgb,var(--on) 45%,transparent),0 10px 18px -12px rgba(0,0,0,.7);
+  will-change:transform}
+.sel-ind[hidden]{display:none}
+/* Windows high-contrast: the system draws the selected option instead */
+@media(forced-colors:active){.sel-ind{display:none}.has-ind [role=radio][aria-checked=true]{border:2px solid Highlight}}
+/* ---- Checkout (refined 2026-12-02) ----
+   Step 1: picture and price card (lines, amount payable, due now / after the draft) beside "Your case"
+   and "Your details". Step 2: amount and reference large, the notes in one quiet panel. Step 3: a drop
+   area over the real file input. A footer with the status and Submit stays at the bottom of the review. */
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media(min-width:901px){.mgrid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}}
+.mleft,.mright{display:grid;gap:16px;align-content:start}
+.mprice{border:1px solid var(--ed);border-radius:var(--r-xl);background:var(--sf);padding:10px 16px 14px}
+.mprice .ln{font-size:var(--fs-sm)}
+.mtot{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 0 0}
+.mtot span{font-weight:600}
+.mtot strong{font:700 34px/1 var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap}
+#mquote{margin:6px 0 0}
+.mdue{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.mdue>div{display:grid;align-content:start;gap:2px;padding:10px 12px;border:1px solid var(--ed);border-radius:var(--r-lg);background:var(--bg)}
+.mdue .now{border-color:var(--on);background:var(--tint)}
+.mdue span,.mdue small{font-size:var(--fs-xs);color:var(--mut);line-height:1.3}
+.mdue b{font:700 26px/1.1 var(--f-num);font-variant-numeric:tabular-nums}
+.mrefund{margin:10px 0 0}
+.mcase>summary,.mwho h4{font:600 var(--fs-lg)/1.2 var(--f-head);margin:0}
+.mcase>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px}
+.mcase>summary .muted{font:400 var(--fs-sm) var(--f-text)}
+.mcase>summary::-webkit-details-marker{display:none}
+.mcase>summary::after{content:"\25BE";margin-left:auto;color:var(--mut)}
+.mcase[open]>summary::after{content:"\25B4"}
+.mwho h4{margin-bottom:4px}
+.mwho dl{margin:0}
+.mwho dl>div{display:grid;grid-template-columns:92px minmax(0,1fr) auto;align-items:center;gap:2px 12px;padding:4px 0;border-bottom:1px solid var(--ed);font-size:var(--fs-sm)}
+.mwho dt{color:var(--mut);font-weight:600}
+.mwho dd{margin:0;overflow-wrap:anywhere}
+.mwho .medit{min-height:44px;padding-inline:12px;border-color:transparent;background:none;color:var(--on);font-weight:600}
+.mwho .medit:hover{border-color:var(--ed)}
+.mwho .medit:disabled{color:var(--mut);cursor:not-allowed}
+/* step 2 */
+#payAmt{font-size:30px}
+.payhint{margin:12px 0 0;font-size:var(--fs-md);color:var(--ink);max-width:62ch}
+.paynote{margin-top:12px;padding:8px 14px;border-radius:var(--r-lg);background:var(--sf);border:1px solid var(--ed)}
+.paynote .fine{margin:6px 0}
+/* step 3: the transparent file input fills the drop area, so taps, keys and dropped files all reach it */
+.drop{position:relative;display:grid;gap:6px;justify-items:center;text-align:center;margin-top:10px;padding:22px 16px;border:1px dashed var(--on);border-radius:var(--r-xl);background:var(--sf);transition:border-color .2s,background-color .2s}
+.drop input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;font-size:0}
+.drop-t{font-weight:600;font-size:var(--fs-base);color:var(--ink)}
+.drop-s{font-size:var(--fs-sm);color:var(--mut);max-width:56ch}
+.drop .drop-has{display:none}
+.drop.has{padding:12px 16px;border-style:solid;border-color:var(--ed)}
+.drop.has .drop-new,.drop.has .drop-s{display:none}
+.drop.has .drop-has{display:inline}
+.drop:hover,.drop.over{border-color:var(--on);background:var(--tint)}
+.drop:has(input:focus-visible){outline:var(--focus);outline-offset:2px}
+.drop:has(input:disabled){opacity:.55}
+.drop input:disabled{cursor:not-allowed}
+.proofprev #proofName{flex:1;min-width:0;overflow-wrap:anywhere}
+.proofprev .mini{min-height:44px}
+/* footer: status, why Submit is locked, Submit; empty lines take no space but stay rendered (role=status) */
+.mfoot{position:sticky;bottom:0;z-index:2;margin:12px -24px 0;padding:12px 24px calc(14px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--ed);box-shadow:var(--sh-foot)}
+.mfoot p{margin:0;min-height:0}
+.mfoot p:not(:empty){margin-bottom:8px}
+.mfoot .primary{margin:0}
+.mfoot #sent.err:not(:empty){padding:8px 12px;border:1px solid var(--err);border-radius:var(--r-md);background:color-mix(in srgb,var(--err) 10%,transparent)}
+.primary.busy:disabled{opacity:.85;cursor:progress}
+.primary.busy::before{content:"";display:inline-block;width:15px;height:15px;margin-right:10px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:var(--r-round);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.primary.busy::before{animation:none;border-right-color:currentColor;opacity:.6}}
+/* success */
+.donekeep{margin:0 0 12px;color:var(--mut)}
+#donePrice{margin:0 0 16px;padding:12px 16px;border:1px solid var(--ed);border-radius:var(--r-lg);background:var(--sf);text-align:left;font-size:var(--fs-md)}
+.donesteps{list-style:none;counter-reset:s;margin:0 0 16px;padding:0;display:grid;gap:12px;text-align:left}
+.donesteps li{counter-increment:s;display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:12px}
+.donesteps li::before{content:counter(s);grid-row:span 2;display:grid;place-items:center;width:28px;height:28px;border-radius:var(--r-round);border:1px solid var(--on);color:var(--on);font:700 var(--fs-sm) var(--f-text)}
+.donesteps b{font-weight:600}
+.donesteps span{color:var(--mut);font-size:var(--fs-md)}
+/* phones: the review fills the screen, footer at the bottom */
+@media(max-width:700px){
+.modal{padding:0;place-items:stretch}
+.sheet{max-width:none;max-height:none;height:100%;height:100dvh;border-radius:0;padding:14px 16px 0}
+.mhead h2{font-size:21px}
+.mtot strong{font-size:30px}
+.mdue b{font-size:22px}
+.mwho dl>div{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t b" "d b"}
+.mwho dt{grid-area:t}.mwho dd{grid-area:d}.mwho .medit{grid-area:b}
+.mfoot{margin-inline:-16px;padding-inline:16px}
+.drop{padding:18px 14px}
+}
