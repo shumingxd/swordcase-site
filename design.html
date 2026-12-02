@@ -8,7 +8,7 @@
      first line of data.js, draw.js and app.js. app.js refuses to run (and shows no prices) unless the
      page and all scripts carry the same version, so a cached old page can't pair with new scripts or
      the other way round. -->
-<meta name="sc-assets" content="2026-12-02.6">
+<meta name="sc-assets" content="2026-12-02.11">
 <script>
 // Shown when the page and its scripts don't match (a cached old copy) or a file failed to load.
 // Reloads once by itself with a fresh URL; if that doesn't help, it blocks ordering and asks the
@@ -37,14 +37,13 @@ window.scStale = function (why) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Barlow+Condensed:wght@700&family=Barlow:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="styles.css?v=2026-12-02.6" onerror="SC_MISSING=1;scStale('missing')">
+<link rel="stylesheet" href="styles.css?v=2026-12-02.11" onerror="SC_MISSING=1;scStale('missing')">
 </head>
 <body>
 <header class="top">
   <div class="wrap hdr">
     <div>
       <h1>Sword case designer</h1>
-      <p class="sub">140/25 OCC sword case order. Build your case and watch it update.</p>
     </div>
     <p class="demo" id="modeNote" hidden></p>
   </div>
@@ -87,17 +86,9 @@ window.scStale = function (why) {
       <p class="estnote" id="estNote" role="status" hidden></p>
       <div class="sbody">
         <div id="lines"></div>
+        <div class="clr"><button type="button" class="mini" id="clearAddons">Remove all add-ons</button><span class="fine" id="addonMsg" role="status"></span></div>
         <div class="sdet" id="sdet">
-          <div class="clr"><button type="button" class="mini" id="clearAddons">Remove all add-ons</button><span class="fine" id="addonMsg" role="status"></span></div>
           <p class="fine">A <span class="depAmt pr">$50</span> deposit confirms the order. The balance is paid when you approve the draft. Production takes 4 to 8 weeks.</p>
-          <div class="gb">
-            <div class="gbh"><span class="live" aria-hidden="true"></span><b>Group buy</b><span class="gbn"><strong id="gbCount">0</strong> orders so far</span></div>
-            <details class="gbd"><summary>Group-buy tiers and what’s unlocked</summary>
-            <div id="tiers"></div>
-            <p id="nextTier" class="fine"></p>
-            </details>
-            <p class="fine">Order count set by the seller. Group-buy promotions are not deducted from your initial payment. Eligible promotional savings will be calculated and refunded after the batch order closes.</p>
-          </div>
         </div>
       </div>
       <div class="sfoot">
@@ -105,6 +96,18 @@ window.scStale = function (why) {
         <details class="promo" id="refundBox" hidden>
           <summary class="ln promoh"><span>Estimated group-buy refund <em>after the batch closes, not deducted</em></span><b id="refund"></b></summary>
           <div id="promoLines"></div>
+        </details>
+        <!-- Group buy sits directly above Review, as before 2026-12-02 (restored 2026-12-02 at the user's request). -->
+        <!-- Folded by default (2026-12-02, user's request): the summary shows the count and what is unlocked;
+             opening it shows the milestone track and the next milestone. -->
+        <details class="gb" id="gb">
+          <summary class="gbsum">
+            <span class="gbh"><span class="live" aria-hidden="true"></span><b>Group buy</b><span class="gbn"><strong id="gbCount">—</strong> orders so far</span></span>
+            <span class="gbnext gbunl" id="unlockedTier"></span>
+          </summary>
+          <!-- Milestones (group-buy tiers): buttons on the track, one Tab stop, arrow keys between them; hover, focus or tap shows the note. -->
+          <div class="gbm" id="tiers" role="group" aria-label="Group-buy milestones"></div>
+          <p class="gbnext" id="nextTier"></p>
         </details>
         <p class="fine" id="priceNote" role="status" hidden><span id="priceMsg"></span> <button type="button" class="mini" id="priceRetry" hidden>Try again</button></p>
         <button type="button" id="submit" class="primary">Review and submit order</button>
@@ -114,14 +117,6 @@ window.scStale = function (why) {
   </div>
 
   <form class="controls" id="f" novalidate>
-    <!-- Group-buy progress, kept in view at the top of the options on laptops (2026-12-02). Filled by
-         renderTiers() in app.js from the same data as the group-buy box in the estimate. Hidden on phones. -->
-    <div class="gbbar" id="gbBar" role="group" aria-label="Group buy progress">
-      <div class="gbbar-h"><span class="live" aria-hidden="true"></span><b>Group buy</b><span class="gbbar-n"><strong id="gbBarCount">0</strong> orders so far</span></div>
-      <div class="gbbar-track" aria-hidden="true"><span class="gbbar-fill" id="gbBarFill"></span></div>
-      <p class="gbbar-line" id="gbBarCur"></p>
-      <p class="gbbar-line" id="gbBarNext"></p>
-    </div>
     <fieldset class="panel"><legend>Case</legend>
       <div class="cases" id="cases"></div>
       <p class="note" id="caseNote"></p>
@@ -251,7 +246,6 @@ window.scStale = function (why) {
               <p class="fine" id="mquote" hidden></p>
               <div class="mdue">
                 <div class="now"><span>Due now</span><b id="mdep"></b><small>Deposit by PayNow</small></div>
-                <div><span>After you approve the draft</span><b id="mbal"></b><small>Balance</small></div>
               </div>
               <p class="fine mrefund" id="mrefund" hidden></p>
             </div>
@@ -277,8 +271,6 @@ window.scStale = function (why) {
             </dl>
             <p class="payhint">Enter your name exactly as shown in the PayNow reference or comments field, so the seller can match your payment. Keep a screenshot of the confirmation for step 3.</p>
             <div class="paynote">
-              <p class="fine" id="balNote"></p>
-              <p class="fine" id="refundNote"></p>
               <p class="fine" id="qrHelp">On your phone? Save the QR image, then use “scan from gallery” in your bank app.</p>
             </div>
           </div>
@@ -324,14 +316,14 @@ window.scStale = function (why) {
   </div>
 </div>
 
-<script src="config.js?v=2026-12-02.6" onerror="SC_CONFIG_FAILED=1"></script>
-<script src="data.js?v=2026-12-02.6" onerror="SC_MISSING=1;scStale('missing')"></script>
-<script src="draw.js?v=2026-12-02.6" onerror="SC_MISSING=1;scStale('missing')"></script>
-<script src="app.js?v=2026-12-02.6" onerror="SC_MISSING=1;scStale('missing')"></script>
+<script src="config.js?v=2026-12-02.11" onerror="SC_CONFIG_FAILED=1"></script>
+<script src="data.js?v=2026-12-02.11" onerror="SC_MISSING=1;scStale('missing')"></script>
+<script src="draw.js?v=2026-12-02.11" onerror="SC_MISSING=1;scStale('missing')"></script>
+<script src="app.js?v=2026-12-02.11" onerror="SC_MISSING=1;scStale('missing')"></script>
 <script>
-// Laptop layout (2026-12-02): the details (deposit, group buy, remove add-ons) fold behind the "Details"
-// button in the estimate's title row, so the estimate fits beside the case without scrolling; on phones
-// and short windows, where the estimate sits in the page, they are always shown. The media query must
+// Laptop layout (2026-12-02): the deposit note folds behind the "Details" button in the estimate's title
+// row (Remove all add-ons and the group-buy box are always shown, restored 2026-12-02); on phones
+// and short windows, where the estimate sits in the page, it is always shown. The media query must
 // match the laptop block in styles.css.
 (function () { var m = matchMedia('(min-width: 901px) and (min-height: 720px)'), d = document.getElementById('sdet'), t = document.getElementById('sdetT');
   var show = function (v) { d.hidden = !v; t.setAttribute('aria-expanded', String(v)); };

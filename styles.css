@@ -16,9 +16,9 @@
   /* fixed surfaces that do not follow the theme: the header band and the full-screen preview */
   --band:#15120e;--band-ink:#f3ead6;--band-gold:#c9a54c;--band-title:#e9cf8f;--band-sub:#d9d1c1;--band-mut:#b9ab8e;
   --zoom-bg:#0d0b09;--zoom-ink:#efe9dd;--zoom-btn:#1c1915;--zoom-edge:#4a4234;
-  --drag-ring:#ffd54a;--live:#2fbf71;--backdrop:rgba(10,12,8,.6);--qr-bg:#fff;
+  --drag-ring:#ffd54a;--live:#2fbf71;--backdrop:rgba(10,12,8,.74);--qr-bg:#fff;
   /* depth */
-  --sh-down:0 6px 12px rgba(0,0,0,.12);--sh-up:0 -6px 16px rgba(0,0,0,.12);--sh-float:0 10px 16px -12px rgba(0,0,0,.5);--sh-foot:0 -12px 18px -14px rgba(0,0,0,.65);--sh-case:drop-shadow(0 10px 14px rgba(0,0,0,.28));
+  --sh-down:0 6px 12px rgba(0,0,0,.12);--sh-up:0 -6px 16px rgba(0,0,0,.12);--sh-float:0 10px 16px -12px rgba(0,0,0,.5);--sh-foot:0 -12px 18px -14px rgba(0,0,0,.65);--sh-modal:0 24px 60px rgba(0,0,0,.5);--sh-case:drop-shadow(0 10px 14px rgba(0,0,0,.28));
   /* motion */
   --ease:cubic-bezier(.2,.7,.2,1);--dur-fast:.22s;
   --focus:3px solid var(--on)}
@@ -72,7 +72,6 @@ h1,h2,legend{font-family:var(--f-head);font-weight:600;letter-spacing:.01em;line
 .addr .fine{margin:0 0 8px}
 .estnote{margin:0 0 10px;padding:8px 12px;border-radius:var(--r-md);background:var(--tint);border:1px solid var(--ed);font-size:var(--fs-sm);color:var(--ink)}
 .est .pr::after{content:" est."}
-.est .gbn::after{content:" (fallback)";font-size:var(--fs-xs);color:var(--mut)}
 .est .promoh em::after{content:" \00B7 fallback estimate"}
 .panel{border:1px solid var(--ed);border-radius:var(--r-xl);padding:16px 18px 18px;background:var(--bg);margin:0}
 .summary h2{margin:0 0 10px;font-size:24px}
@@ -84,12 +83,48 @@ h1,h2,legend{font-family:var(--f-head);font-weight:600;letter-spacing:.01em;line
 .fine{font-size:var(--fs-sm);color:var(--mut);margin:6px 0}
 .muted{color:var(--mut);font-weight:400}
 .gb{margin-top:12px;padding:12px 14px;border-radius:var(--r-lg);background:var(--sf)}
-.gbh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-.gbn{margin-left:auto;font-variant-numeric:tabular-nums}
-.gbn strong{font-size:20px}
-.live{width:9px;height:9px;border-radius:var(--r-round);background:var(--live);box-shadow:0 0 0 0 rgba(47,191,113,.6)}
-@media(prefers-reduced-motion:no-preference){.live{animation:pulse 1.8s infinite}.track .fill{transition:width 1.2s ease-out}}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(47,191,113,.55)}70%{box-shadow:0 0 0 8px rgba(47,191,113,0)}100%{box-shadow:0 0 0 0 rgba(47,191,113,0)}}
+.gbh{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap}
+/* folded summary: count row and the Unlocked line; the chevron after the count opens the track (44 px row) */
+.gbsum{display:block;min-height:44px;list-style:none;cursor:pointer;border-radius:var(--r-md)}
+.gbsum::-webkit-details-marker{display:none}
+.gbsum:focus-visible{outline:2px solid var(--on);outline-offset:4px}
+.gbsum .gbh::after{content:"\25BE";margin-left:2px;color:var(--mut)}
+.gb[open] .gbsum .gbh::after{content:"\25B4"}
+.gbsum .gbnext:not(:empty){display:block}
+.gbsum:hover .gbh::after{color:var(--ink)}
+/* "Group buy" in the heading face (Cinzel, like Your estimate); the count like Amount payable: Barlow label,
+   Barlow Condensed number */
+.gbh b{font:600 var(--fs-lg)/1.1 var(--f-head);letter-spacing:.01em}
+.gbn{margin-left:auto;font-size:var(--fs-md);font-variant-numeric:tabular-nums;white-space:nowrap}
+.gbn strong{font:700 24px/1 var(--f-num);margin-right:3px}
+/* Group-buy progress (2026-12-02). The green dot shows only while the count is the live Settings value; it no
+   longer pulses. Milestones are evenly spaced buttons on the track (44 px tap areas). */
+.live{display:none;width:8px;height:8px;border-radius:var(--r-round);background:var(--live)}
+.gb.is-live .live{display:inline-block}
+.gbm{position:relative;height:40px;margin:8px 14px 0 0}
+.gbtrack{position:absolute;left:0;right:0;top:12px;height:4px;border-radius:var(--r-xxs);background:var(--ed);overflow:hidden}
+.gbfill{display:block;height:100%;background:var(--on);transform-origin:0 50%;transform:scaleX(0)}
+@media(prefers-reduced-motion:no-preference){.gbfill{transition:transform .6s var(--ease)}}
+.gbmk{position:absolute;top:0;width:28px;height:28px;margin-left:-14px;padding:0;border:0;border-radius:var(--r-round);background:none;cursor:pointer;color:inherit}
+.gbmk::before{content:"";position:absolute;inset:-8px}
+.gbmk::after{content:"";position:absolute;inset:8px;border-radius:var(--r-round);background:var(--sf);border:2px solid var(--ed);box-sizing:border-box}
+.gbmk.on::after{background:var(--on);border-color:var(--on)}
+.gbmk.nx::after{border-color:var(--on)}
+.gbmk.cur::after{inset:4px;box-shadow:0 0 0 3px var(--tint)}
+.gbmk:hover::after,.gbmk.tip::after{border-color:var(--ink)}
+.gbmk.on:hover::after,.gbmk.on.tip::after{border-color:var(--on)}
+.gbmk:focus-visible{outline:2px solid var(--on);outline-offset:1px}
+.gbtk{position:absolute;top:27px;transform:translateX(-50%);font-size:var(--fs-xs);line-height:13px;color:var(--mut);font-variant-numeric:tabular-nums;pointer-events:none}
+.gbtk.on{color:var(--ink)}
+/* Unlocked and Next lines: space above, between and below; "N more to unlock" on its own line */
+.gbnext{margin:6px 0 4px;font-size:var(--fs-md);line-height:1.45}
+.gbnext:empty{display:none}
+.gb .gbunl{margin:8px 0 0}
+.gb[open] .gbm{margin-top:12px}
+.gbmore{display:block;color:var(--mut)}
+.gbtip{position:absolute;bottom:calc(100% + 6px);z-index:8;width:max-content;max-width:min(260px,100%);padding:8px 12px;border:1px solid var(--ed);border-radius:var(--r-lg);background:var(--bg);color:var(--ink);box-shadow:var(--sh-float);font-size:var(--fs-sm);line-height:1.4;pointer-events:none}
+.gbtip.below{bottom:auto;top:44px}
+.gbtip b{font-weight:600}
 .brow{display:grid;grid-template-columns:minmax(0,1fr) auto 36px;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--ed)}
 .brow .bn{font-size:var(--fs-md);overflow-wrap:anywhere}
 .brow .bn em{font-style:normal;color:var(--mut);font-size:var(--fs-xs)}
@@ -100,13 +135,18 @@ h1,h2,legend{font-family:var(--f-head);font-weight:600;letter-spacing:.01em;line
 .src button[aria-pressed=true]{background:var(--tint);box-shadow:inset 0 0 0 2px var(--on);font-weight:600}
 .brow .x{width:36px;height:36px;border:0;background:none;color:var(--ink);font-family:inherit;font-size:20px;cursor:pointer;border-radius:var(--r-round)}
 .setall{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:var(--fs-sm);color:var(--mut)}
-.track{position:relative;height:8px;border-radius:var(--r-xs);background:var(--ed);margin:4px 0 26px}
-.track .fill{position:absolute;inset:0 auto 0 0;border-radius:var(--r-xs);background:var(--on)}
-.track i{position:absolute;top:-3px;width:14px;height:14px;margin-left:-7px;border-radius:var(--r-round);background:var(--bg);border:2px solid var(--ed)}
-.track i.on{border-color:var(--on);background:var(--on)}
-.track .tk{position:absolute;top:14px;transform:translateX(-50%);font-size:var(--fs-xs);color:var(--mut);font-variant-numeric:tabular-nums}
 .primary{width:100%;min-height:50px;margin-top:12px;border:0;border-radius:var(--r-lg);background:var(--pb);color:var(--pt);font:600 var(--fs-lg) var(--f-text);cursor:pointer}
 .primary:hover{filter:brightness(1.08)}
+/* Review buttons: a gentle lift and a single gold sheen across on hover (2026-12-02). Reduced motion keeps
+   only the brightness change. */
+#submit,#obarReview{position:relative;overflow:hidden;isolation:isolate}
+#submit::after,#obarReview::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.38) 50%,transparent 70%);transform:translateX(-120%);pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+ #submit,#obarReview{transition:transform var(--dur-fast) var(--ease),box-shadow var(--dur-fast) var(--ease),filter var(--dur-fast) var(--ease)}
+ #submit:not(:disabled):hover,#obarReview:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 10px 20px -10px color-mix(in srgb,var(--on) 70%,transparent)}
+ #submit:not(:disabled):active,#obarReview:not(:disabled):active{transform:translateY(0);box-shadow:none;transition-duration:.08s}
+ #submit:not(:disabled):hover::after,#obarReview:not(:disabled):hover::after{transform:translateX(120%);transition:transform .7s var(--ease)}
+}
 .err{color:var(--err);font-size:var(--fs-sm);margin:8px 0 0;min-height:1em}
 .mini{min-height:36px;padding:4px 12px;border:1px solid var(--ed);border-radius:var(--r-md);background:var(--bg);color:var(--ink);font:500 var(--fs-sm) var(--f-text);cursor:pointer}
 .mini[aria-pressed=true]{border-color:var(--on);background:var(--tint)}
@@ -153,8 +193,6 @@ input.bad{border-color:var(--err);border-width:2px}
 .promo .promoh::-webkit-details-marker{display:none}
 .promo .promoh b::after{content:" \25BE";color:var(--mut)}
 .promo[open] .promoh b::after{content:" \25B4"}
-.gbd>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:var(--fs-sm);color:var(--mut)}
-.gbd[open]>summary{margin-bottom:6px}
 select{width:100%;font:var(--fs-base) var(--f-text);color:var(--ink);background:var(--bg);border:1px solid var(--ed);border-radius:var(--r-md);padding:10px 12px;min-height:44px}
 .clr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:10px}
 .qg{margin-top:12px}.qg p{margin:0 0 6px;font-weight:600;font-size:var(--fs-md)}
@@ -174,8 +212,8 @@ select{width:100%;font:var(--fs-base) var(--f-text);color:var(--ink);background:
 .zbox #pv{width:100%;height:auto;max-height:calc(100vh - 80px)}
 .rot{display:none}
 @media(max-width:700px) and (orientation:portrait){.rot{display:inline}}
-.modal{position:fixed;inset:0;z-index:50;background:var(--backdrop);display:grid;place-items:center;padding:16px}
-.sheet{background:var(--bg);color:var(--ink);border-radius:var(--r-2xl);max-width:1040px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:22px 24px 0}
+.modal{position:fixed;inset:0;z-index:50;background:var(--backdrop);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px}
+.sheet{background:var(--bg);color:var(--ink);border-radius:var(--r-2xl);box-shadow:var(--sh-modal);max-width:1040px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:22px 24px 0}
 .mhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .mhead h2{margin:0;font-size:24px}
 .mgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin-top:12px;align-items:start}
@@ -249,7 +287,7 @@ html{scroll-padding-bottom:calc(var(--obar-h,76px) + 16px)}
 @media(min-width:901px) and (min-height:720px){
 .left{position:sticky;top:12px;align-self:start;height:calc(100vh - var(--lt,12px) - 12px);display:flex;flex-direction:column;gap:12px}
 .stage{position:relative;top:auto;flex:none}
-#pv{max-height:calc(100vh - 500px)}
+#pv{max-height:calc(100vh - 535px)}
 /* the estimate card below is always visible, so the order bar's copy of the total and button is not needed here */
 .stage .obar{display:none}
 .summary{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:14px 18px 12px}
@@ -275,26 +313,12 @@ html{scroll-padding-bottom:calc(var(--obar-h,76px) + 16px)}
 .shead{flex-wrap:nowrap}
 /* the price notice beside Review (#priceNote) shows in exactly the same states and says more, so the top copy is left out here */
 .summary .estnote{display:none}
+/* group buy sits above the refund line and Review, always visible (2026-12-02, restacked at the user's request):
+   "Group buy" and the count on one row, the milestone track full width, then the Unlocked and Next lines */
+.sfoot .gb{order:-1;margin:0;padding:8px 12px}
 /* the hint sits beside the preview buttons when there is room */
 .bar .hint{flex:1 1 320px}
 }
-/* Group-buy bar (2026-12-02): kept in view at the top of the options on laptops and desktops (the site's
-   901 px breakpoint), filled by renderTiers(). Phones keep the group-buy box in the estimate only. */
-.gbbar{display:none}
-@media(min-width:901px){
-.gbbar{display:grid;gap:6px;position:sticky;top:12px;z-index:4;padding:10px 14px 11px;border:1px solid var(--ed);border-radius:var(--r-xl);background:var(--bg);box-shadow:var(--sh-float)}
-.gbbar-h{display:flex;align-items:center;gap:8px;font-size:var(--fs-md);min-height:24px}
-.gbbar-n{margin-left:auto;font-size:var(--fs-sm);color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
-.gbbar-n strong{font:700 20px/1 var(--f-num);color:var(--ink);margin-right:3px}
-.gbbar-track{height:4px;border-radius:var(--r-xxs);background:var(--ed);overflow:hidden}
-.gbbar-fill{display:block;height:100%;border-radius:var(--r-xxs);background:var(--on);transform-origin:0 50%;transform:scaleX(0)}
-.gbbar-line{margin:0;font-size:var(--fs-xs);line-height:18px;color:var(--mut)}
-.gbbar-line:empty{display:none}
-#gbBarCur{color:var(--ink)}
-/* a control reached by keyboard never ends up hidden under the bar */
-html{scroll-padding-top:140px}
-}
-@media(min-width:901px) and (prefers-reduced-motion:no-preference){.gbbar-fill{transition:transform .8s var(--ease)}}
 /* Sliding selection indicator (2026-12-02; every option group, Case to Delivery). One glass-like ring per group travels
    between choices; the selected button's own ring and tint step aside so there is only one. Without
    JavaScript the group never gets .has-ind and keeps the normal selected style. */
@@ -321,7 +345,7 @@ html{scroll-padding-top:140px}
 .mtot span{font-weight:600}
 .mtot strong{font:700 34px/1 var(--f-num);font-variant-numeric:tabular-nums;white-space:nowrap}
 #mquote{margin:6px 0 0}
-.mdue{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.mdue{display:grid;grid-template-columns:1fr;gap:8px;margin-top:12px}
 .mdue>div{display:grid;align-content:start;gap:2px;padding:10px 12px;border:1px solid var(--ed);border-radius:var(--r-lg);background:var(--bg)}
 .mdue .now{border-color:var(--on);background:var(--tint)}
 .mdue span,.mdue small{font-size:var(--fs-xs);color:var(--mut);line-height:1.3}

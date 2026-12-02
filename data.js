@@ -1,6 +1,6 @@
 // data.js — catalogue: cases, frames, backgrounds, items, prices, sizes, group-buy tiers, sample design
 // Loaded as a classic script (no build step). Top-level const/function names are shared with the other site scripts.
-(globalThis.SC_V=globalThis.SC_V||{}).data='2026-12-02.6'; // asset version: same as design.html (see the comment there)
+(globalThis.SC_V=globalThis.SC_V||{}).data='2026-12-02.11'; // asset version: same as design.html (see the comment there)
 
 const CASES=[
  {id:'psh',name:'Personalised sheathed, horizontal',o:'h',sw:'full',personal:true,noteT:'108 × 40 cm. Comes with {free} unit logos, a photo frame, a name plate and a creed plate.'},
@@ -84,7 +84,7 @@ function applyPrices(p){
  get(CALLYN,'yes').sub=fmt(PRICE['call.from'])+' to $55'; // the $55 top end isn't a Settings key
  get(DEL,'deliver').add=PRICE['delivery'];
  BUY.tab=PRICE['buy.tab'];GROUP.orders=PRICE['group.orders'];
- TIERS.length=0;TIER_LABELS.forEach(([k,l])=>{if(PRICE[k]!=null)TIERS.push([PRICE[k],l])});TIERS.sort((a,b)=>a[0]-b[0]);
+ TIERS.length=0;TIER_LABELS.forEach(([k,l])=>{if(PRICE[k]!=null)TIERS.push([PRICE[k],l,k])});TIERS.sort((a,b)=>a[0]-b[0]);
 }
 const LOGOFILL=['#2f4a2a','#7a1f24','#1f3a6b','#4a4a4a','#6b4a1f','#3b2f5c'];
 

@@ -5,11 +5,11 @@
 // Runs before anything else in this file. If the page or data.js/draw.js is a different release (an
 // old cached copy) or failed to load, nothing below runs: no price is ever drawn and Review can't
 // open. The thrown error is deliberate and names the mismatch.
-const ASSET_V='2026-12-02.6';
+const ASSET_V='2026-12-02.11';
 (globalThis.SC_V=globalThis.SC_V||{}).app=ASSET_V;
 (function(){
  const meta=document.querySelector('meta[name="sc-assets"]'),v=globalThis.SC_V;
- const need=['f','pv','lines','total','totalLab','obar','obarTotal','obarLab','obarRef','obarRefAmt','obarStatus','obarReview','obarRetry','obarPanel','obarLines','obarRemark','rankErr','emailErr','phoneErr','quoteLine','obarQuote','estNote','pendNote','addrWrap','addrStreet','addrUnit','addrPostal','addrStreetErr','addrPostalErr','refundBox','refund','promoLines','priceNote','priceMsg','priceRetry','submit','modal','send','balNote','refundNote','donePrice','tabPrice','modeNote','gbBar','gbBarCount','gbBarFill','gbBarCur','gbBarNext','mlines','mtotLab','mtotal','mquote','mdep','mbal','mrefund','mcase','mcaseN','mwho','proofDrop'];
+ const need=['f','pv','lines','total','totalLab','obar','obarTotal','obarLab','obarRef','obarRefAmt','obarStatus','obarReview','obarRetry','obarPanel','obarLines','obarRemark','rankErr','emailErr','phoneErr','quoteLine','obarQuote','estNote','pendNote','addrWrap','addrStreet','addrUnit','addrPostal','addrStreetErr','addrPostalErr','refundBox','refund','promoLines','priceNote','priceMsg','priceRetry','submit','modal','send','donePrice','tabPrice','modeNote','gb','gbCount','tiers','unlockedTier','nextTier','mlines','mtotLab','mtotal','mquote','mdep','mrefund','mcase','mcaseN','mwho','proofDrop'];
  const gone=need.filter(id=>!document.getElementById(id));
  const why=!meta?'the page has no asset version (an older cached page)':meta.content!==ASSET_V?'the page is version '+meta.content
   :v.data!==ASSET_V?'data.js is version '+(v.data||'unknown'):v.draw!==ASSET_V?'draw.js is version '+(v.draw||'unknown')
@@ -186,23 +186,74 @@ function renderPrice(){
  const extra=p.L.length>1||S.badges.some(b=>b.c!=='rank')||S.logos.length>cs().free;$('#clearAddons').hidden=!extra;if(extra)$('#addonMsg').textContent='';
  renderTiers();
 }
-// The order count counts up to GROUP.orders. If the live count arrives while a count-up is still running,
-// the count-up continues to it when it ends (2026-12-02; before, it stayed on the fallback count).
-let gbShown=0,gbAnim=0;
+// ---- Group-buy progress (display only, 2026-12-02) ----
+// Reads only GROUP.orders and TIERS (both set by applyPrices() from the Settings price list); price() alone
+// decides refunds. The count is shown only when it is the live
+// Settings value (or the local demo); while loading or after a failed load it shows "—", never the fallback.
+// The count counts up to GROUP.orders; if the live count arrives mid count-up, it continues to it.
+let gbShown=0,gbAnim=0,gbTip=-1,gbPin=false,gbFocus=-1;
+const gbKnown=()=>PRICES_STATE==='live'||PRICES_STATE==='demo';
 function renderTiers(){
- const o=GROUP.orders,w=n=>Math.min(n,130)/130*100;
- if(!$('#tiers').firstChild)$('#tiers').innerHTML=`<div class="track"><div class="fill" style="width:0%"></div>${TIERS.map(([n])=>`<i data-t="${n}" style="left:${w(n)}%"></i><span class="tk" style="left:${w(n)}%">${n}</span>`).join('')}</div>`;
- requestAnimationFrame(()=>{$('#tiers .fill').style.width=w(o)+'%';document.querySelectorAll('#tiers i').forEach(el=>el.classList.toggle('on',o>=+el.dataset.t))});
- let un=TIERS.filter(t=>o>=t[0]).map(t=>t[1]);const pc=un.filter(x=>x.includes('%'));un=un.filter(x=>!x.includes('%')).concat(pc.slice(-1));
- const nx=TIERS.find(t=>o<t[0]);
- const lc=x=>x[0].toLowerCase()+x.slice(1);$('#nextTier').textContent=(un.length?'Unlocked for everyone, refunded after the batch closes: '+un.map(lc).join(', ')+'. ':'')+(nx?`${nx[0]-o} more order${nx[0]-o>1?'s':''} unlocks ${lc(nx[1])}.`:'Every group-buy perk is unlocked.');
- // Laptop group-buy bar (display only): the latest unlocked perk, and progress from it to the next one.
- const cur=TIERS.filter(t=>o>=t[0]).pop(),from0=cur?cur[0]:0;
- $('#gbBarCur').textContent=cur?`Unlocked: ${cur[1]}${un.length>1?` and ${un.length-1} more`:''}`:'No perks unlocked yet';
- $('#gbBarNext').textContent=nx?`Next: ${nx[1]} at ${nx[0]} orders (${nx[0]-o} more)`:TIERS.length?'Every group-buy perk is unlocked':'';
- $('#gbBarFill').style.transform=`scaleX(${(nx?Math.max(0,Math.min(1,(o-from0)/(nx[0]-from0))):1).toFixed(3)})`;
+ const known=gbKnown(),o=known?GROUP.orders:0,n=TIERS.length,box=$('#tiers'),at=TIERS.filter(t=>o>=t[0]).length;
+ // milestones evenly spaced (thresholds sit too close on a linear scale for 44 px tap targets); the fill
+ // moves through the segment between the last milestone reached and the next one
+ const pos=i=>(i+1)/n*100;
+ if(!box.firstChild){gbTip=-1;gbPin=false;gbFocus=-1;
+  box.innerHTML=n?`<div class="gbtrack"><span class="gbfill"></span></div>`+TIERS.map((t,i)=>`<button type="button" class="gbmk" data-i="${i}" style="left:${pos(i)}%" tabindex="-1" aria-describedby="gbTip"></button><span class="gbtk" style="left:${pos(i)}%" aria-hidden="true">${t[0]}</span>`).join('')+'<div class="gbtip" id="gbTip" role="tooltip" hidden></div>':''}
+ const nx=at<n?TIERS[at]:null,prev=at?TIERS[at-1][0]:0,frac=nx?Math.max(0,Math.min(1,(o-prev)/(nx[0]-prev||1))):1;
+ const fill=box.querySelector('.gbfill');if(fill)fill.style.transform=`scaleX(${(known&&n?(at+(nx?frac:0))/n:0).toFixed(4)})`;
+ if(gbFocus<0||gbFocus>=n)gbFocus=Math.min(at,n-1);
+ box.querySelectorAll('.gbmk').forEach((b,i)=>{const t=TIERS[i],on=known&&o>=t[0];
+  b.classList.toggle('on',on);b.classList.toggle('cur',known&&i===at-1);b.classList.toggle('nx',known&&i===at);b.tabIndex=i===gbFocus?0:-1;
+  b.setAttribute('aria-label',`${t[1]}, ${t[0]} orders${known?on?', reached':`, ${t[0]-o} more needed`:''}`);
+  box.querySelectorAll('.gbtk')[i].classList.toggle('on',on)});
+ const s=PRICES_STATE;$('#gb').classList.toggle('is-live',s==='live');
+ // Two sentences from the same TIERS and count: what is unlocked now, and the next milestone.
+ // The percentage tiers replace each other (price() applies only the highest, pct10 > pct8 > pct5), so only the highest reached is listed.
+ const lc=l=>l.charAt(0).toLowerCase()+l.slice(1),got=TIERS.slice(0,at),pct=['tier.pct10','tier.pct8','tier.pct5'].map(k=>got.find(t=>t[2]===k)).find(Boolean); // same order as price()
+ const unl=got.filter(t=>!/^tier\.pct/.test(t[2])||t===pct).map(t=>lc(t[1]));
+ $('#unlockedTier').textContent=known&&n?'Unlocked: '+(unl.length?unl.join(', ')+'.':'none yet.'):'';
+ $('#nextTier').textContent=!known?(s==='loading'?'Milestone progress shows once the live count loads.':'Milestone progress can\u2019t be shown until the live count loads.')
+  :!n?'':(nx?`Next: ${lc(nx[1])} at ${nx[0]} orders`:'Next: none \u00b7 every milestone is unlocked.');
+ // "N more to unlock." on its own line under Next
+ if(known&&nx)$('#nextTier').insertAdjacentHTML('beforeend',`<span class="gbmore">${nx[0]-o} more to unlock.</span>`);
+ if(gbTip>=0)tipShow(gbTip);
+ if(!known){if(gbAnim){cancelAnimationFrame(gbAnim);gbAnim=0}gbShown=0;$('#gbCount').textContent='\u2014';return}
  if(gbShown!==o&&!gbAnim){const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,from=gbShown,t0=performance.now(),dur=reduce?0:1200;
-  const step=t=>{const k=dur?Math.min(1,(t-t0)/dur):1;gbShown=Math.round(from+(o-from)*k);$('#gbCount').textContent=$('#gbBarCount').textContent=gbShown;if(k<1)gbAnim=requestAnimationFrame(step);else{gbAnim=0;if(gbShown!==GROUP.orders)renderTiers()}};gbAnim=requestAnimationFrame(step)}
+  const step=t=>{const k=dur?Math.min(1,(t-t0)/dur):1;gbShown=Math.round(from+(o-from)*k);$('#gbCount').textContent=gbShown;if(k<1)gbAnim=requestAnimationFrame(step);else{gbAnim=0;if(gbKnown()&&gbShown!==GROUP.orders)renderTiers()}};gbAnim=requestAnimationFrame(step)}
+ else if(!gbAnim)$('#gbCount').textContent=o;
+}
+// Milestone note: hover (mouse) or keyboard focus shows it; a click or tap pins it until a second click,
+// a click elsewhere or Esc. It overlays the page (no layout shift in the fixed estimate card).
+function tipShow(i){
+ const box=$('#tiers'),tip=$('#gbTip'),mk=box.querySelectorAll('.gbmk')[i],t=TIERS[i];if(!tip||!mk||!t){tipHide();return}
+ gbTip=i;
+ // only the benefit itself (user's request, 2026-12-02); the marker's aria-label still gives the order count
+ tip.innerHTML=`<b>${esc(t[1])}</b>`;
+ tip.hidden=false;box.querySelectorAll('.gbmk').forEach((b,j)=>b.classList.toggle('tip',j===i));
+ const bw=box.clientWidth,tw=tip.offsetWidth,cx=mk.offsetLeft;
+ tip.style.left=Math.max(0,Math.min(bw-tw,cx-tw/2))+'px';
+ // above the track if it fits there (clear of a sticky preview, as on phones), else below if that fits,
+ // else on whichever side has more room
+ const sg=document.querySelector('.stage'),st=sg.getBoundingClientRect(),br=box.getBoundingClientRect(),th=tip.offsetHeight+10,
+  lim=getComputedStyle(sg).position==='sticky'&&st.bottom<br.top?Math.max(0,st.bottom):0,up=br.top-lim,down=innerHeight-br.top-44;
+ tip.classList.toggle('below',up<th&&(down>=th||down>up));
+}
+function tipHide(){gbTip=-1;gbPin=false;const tip=$('#gbTip');if(tip)tip.hidden=true;document.querySelectorAll('#tiers .gbmk.tip').forEach(b=>b.classList.remove('tip'))}
+function tipBind(){
+ const box=$('#tiers'),mk=e=>e.target.closest&&e.target.closest('.gbmk');
+ box.addEventListener('pointerover',e=>{const b=mk(e);if(b&&e.pointerType==='mouse'&&!gbPin)tipShow(+b.dataset.i)});
+ box.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'&&!gbPin&&!box.contains(document.activeElement))tipHide()});
+ box.addEventListener('focusin',e=>{const b=mk(e);if(b&&(!gbPin||gbTip!==+b.dataset.i)){gbPin=false;tipShow(+b.dataset.i)}});
+ box.addEventListener('focusout',e=>{if(!gbPin&&!box.contains(e.relatedTarget))tipHide()});
+ box.addEventListener('click',e=>{const b=mk(e);if(!b)return;const i=+b.dataset.i;gbFocus=i;
+  if(gbPin&&gbTip===i){tipHide();return}tipShow(i);gbPin=true;renderTiers()});
+ box.addEventListener('keydown',e=>{const b=mk(e);if(!b)return;const all=[...box.querySelectorAll('.gbmk')],i=all.indexOf(b);
+  if(e.key==='Escape'&&gbTip>=0){e.stopPropagation();tipHide();return}
+  const j={ArrowRight:i+1,ArrowDown:i+1,ArrowLeft:i-1,ArrowUp:i-1,Home:0,End:all.length-1}[e.key];if(j==null)return;
+  e.preventDefault();gbFocus=Math.max(0,Math.min(all.length-1,j));gbPin=false;renderTiers();all[gbFocus].focus()});
+ document.addEventListener('click',e=>{if(gbPin&&!box.contains(e.target))tipHide()});
+ addEventListener('resize',()=>{if(gbTip>=0)tipShow(gbTip)});
 }
 let st;function save(){clearTimeout(st);st=setTimeout(saveNow,300)}
 function saveNow(){clearTimeout(st);try{localStorage.setItem('swordcase-draft-v7',JSON.stringify(S))}catch(e){}}
@@ -246,23 +297,23 @@ function openReview(){
  if(S.notes.trim())who.push(['Questions',S.notes.trim(),'notes']);
  $('#mwho').innerHTML=who.map(([k,v,f])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd><button type="button" class="mini medit" data-edit="${f}">Change<span class="sr"> ${esc(k.toLowerCase())}</span></button></div>`).join('');
  $('#copied').textContent='';
- const p=price(),mo=orderMoney(p),dep=mo.deposit,bal=mo.balance,rough=p.from||p.L.some(x=>x[1]===null);
+ const p=price(),mo=orderMoney(p),dep=mo.deposit;
  $('#mlines').innerHTML=lineHTML(p.L);
  $('#mtotLab').textContent=PRICES_STATE==='live'?'Amount payable':PRICES_STATE==='demo'?'Demo estimate':'Fallback estimate';$('#mtotal').textContent=(p.from?'from ':'')+fmt(p.total);
  const q=quoted(p);$('#mquote').hidden=!q;$('#mquote').textContent=q?`+ ${q}, priced by the seller before the balance; not included above.`:'';
- $('#mdep').textContent='S'+fmt(dep);$('#mbal').textContent=(rough?'about ':'')+fmt(bal);
+ $('#mdep').textContent='S'+fmt(dep);
  $('#mrefund').hidden=!mo.refund;$('#mrefund').textContent=mo.refund?`Estimated group-buy refund after the batch closes: ${fmt(mo.refund)}, not deducted from the amounts above.`:'';
  $('#depTitle').textContent=fmt(dep);$('#payAmt').textContent='S'+fmt(dep);$('#payName').textContent=CFG.PAYNOW_NAME;$('#payRef').textContent=payRefName();$('#refCopied').textContent='';
- $('#balNote').textContent=`The balance of ${rough?'about ':''}${fmt(bal)} is paid after you approve the draft.`+(rough?' The seller confirms quoted items first.':'');
- $('#refundNote').textContent=(mo.refund?`Estimated group-buy refund after the batch closes: ${fmt(mo.refund)}. `:'')+PROMO_REMARK;
  $('#qrBox').innerHTML=CFG.PAYNOW_QR_URL?`<img src="${esc(CFG.PAYNOW_QR_URL)}" alt="PayNow QR code for the seller"><a class="mini" href="${esc(CFG.PAYNOW_QR_URL)}" download="paynow-qr">Save QR</a>`:'<div class="ph">PayNow QR goes here.<br>The seller provides it.</div>';
  $('#qrHelp').hidden=!CFG.PAYNOW_QR_URL;
  $('#mnote').textContent=modeMsg();$('#mnote').hidden=!$('#mnote').textContent;
  $('#send').textContent=!CFG.API_URL?'Submit order (demo)':CFG.TEST_MODE?'Submit test order':'Submit order';
  $('#sent').textContent='';$('#rv').hidden=false;$('#done').hidden=true;$('#mh').textContent='Review and pay deposit';
  lockCheck();
- $('#modal').hidden=false;$('#mclose').focus();
+ modalShow(true);$('#mclose').focus();
 }
+// While the review is open the page behind it is inert (no clicks, no keyboard focus) and doesn't scroll (2026-12-02).
+function modalShow(on){$('#modal').hidden=!on;document.querySelectorAll('body>header,body>main').forEach(el=>{el.inert=on});document.body.style.overflow=on?'hidden':''}
 
 // ---- Payment reference, proof, mockup, submit ----
 // Wording agreed by the user (2026-12-01) for deferred group-buy refunds.
@@ -286,8 +337,8 @@ const CONFIG_PROBLEM=(()=>{
  return '';
 })();
 if(CONFIG_PROBLEM)console.error('Sword case designer: ordering is off because '+CONFIG_PROBLEM+'. Fix site/config.js.');
-// Demo/test notice, driven only by config.js: it disappears once API_URL is set and TEST_MODE is false.
-const modeMsg=()=>CONFIG_PROBLEM?'':!CFG.API_URL?'Demo mode: nothing is sent from this page.':CFG.TEST_MODE?'Test mode: orders go to the test order sheet only.':'';
+// Demo notice, driven only by config.js: shown only when no API_URL is set (the test-mode notice was removed 2026-12-02).
+const modeMsg=()=>CONFIG_PROBLEM?'':!CFG.API_URL?'Demo mode: nothing is sent from this page.':'';
 // PayNow reference = the buyer's name (the Rank and name line), so staff can match the bank entry.
 const payRefName=()=>S.rank.trim().replace(/\s+/g,' ').toUpperCase().slice(0,40);
 // The submission ID survives a reload, so a retry after a dropped connection can't create a
@@ -512,6 +563,7 @@ function fadePreview(change){
  o.addEventListener('transitionend',done,{once:true});setTimeout(done,700);
 }
 function bind(){
+ tipBind();
  const f=$('#f');
  document.addEventListener('click',e=>{
   const b=e.target.closest('[role=radio]');
@@ -546,15 +598,14 @@ function bind(){
  $('#proofRm').addEventListener('click',()=>{$('#proofFile').value='';onProofFile()});
  $('#consent').addEventListener('change',lockCheck);
  $('#copyRef').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(payRefName());$('#refCopied').textContent='Copied.'}catch(e){$('#refCopied').textContent='Copy blocked. Type it in instead.'}});
- $('#doneClose').addEventListener('click',()=>{$('#modal').hidden=true;backToOpener()});
- const close=()=>{if(SENDING||PENDING)return;$('#modal').hidden=true;backToOpener()};
+ $('#doneClose').addEventListener('click',()=>{modalShow(false);backToOpener()});
+ const close=()=>{if(SENDING||PENDING)return;modalShow(false);backToOpener()};
  $('#mclose').addEventListener('click',close);
  // "Change" in Your details: back to the design, on the field to change (never while sending or locked)
  $('#mwho').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b||b.disabled||SENDING||PENDING)return;close();
   const f=b.dataset.edit,el=f==='delivery'?document.querySelector('#delivery [aria-checked=true]'):$('#'+f);if(el){el.scrollIntoView({block:'center'});el.focus({preventScroll:true})}});
  const drop=$('#proofDrop'),over=v=>()=>drop.classList.toggle('over',v);
  ['dragenter','dragover'].forEach(t=>$('#proofFile').addEventListener(t,over(true)));['dragleave','drop','change'].forEach(t=>$('#proofFile').addEventListener(t,over(false)));
- $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
  const zopen=()=>{$('#zbox').appendChild($('#caseWrap'));$('#zoom').hidden=false;document.body.style.overflow='hidden';$('#zclose').focus()};
  const zshut=()=>{$('.stage').insertBefore($('#caseWrap'),$('.stage .bar'));$('#zoom').hidden=true;document.body.style.overflow='';$('#zoomBtn').focus()};
  $('#zoomBtn').addEventListener('click',zopen);$('#zclose').addEventListener('click',zshut);$('#zlights').addEventListener('click',()=>{S.lights=!S.lights;sync()});
