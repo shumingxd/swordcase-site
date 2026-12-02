@@ -5,11 +5,11 @@
 // Runs before anything else in this file. If the page or data.js/draw.js is a different release (an
 // old cached copy) or failed to load, nothing below runs: no price is ever drawn and Review can't
 // open. The thrown error is deliberate and names the mismatch.
-const ASSET_V='2026-12-02.13';
+const ASSET_V='2026-12-02.14';
 (globalThis.SC_V=globalThis.SC_V||{}).app=ASSET_V;
 (function(){
  const meta=document.querySelector('meta[name="sc-assets"]'),v=globalThis.SC_V;
- const need=['f','pv','lines','total','totalLab','obar','obarTotal','obarLab','obarRef','obarRefAmt','obarStatus','obarReview','obarRetry','obarPanel','obarLines','obarRemark','rankErr','emailErr','phoneErr','quoteLine','obarQuote','estNote','pendNote','addrWrap','addrStreet','addrUnit','addrPostal','addrStreetErr','addrPostalErr','refundBox','refund','promoLines','priceNote','priceMsg','priceRetry','submit','modal','send','donePrice','tabPrice','modeNote','gb','gbCount','tiers','unlockedTier','nextTier','mlines','mtotLab','mtotal','mquote','mdep','mrefund','mcase','mcaseN','mwho','proofDrop'];
+ const need=['f','pv','lines','total','totalLab','obar','obarTotal','obarLab','obarRef','obarRefAmt','obarStatus','obarReview','obarRetry','obarPanel','obarLines','obarRemark','rankErr','emailErr','phoneErr','quoteLine','obarQuote','estNote','pendNote','addrWrap','addrStreet','addrUnit','addrPostal','addrStreetErr','addrPostalErr','refundBox','refund','promoLines','priceNote','priceMsg','priceRetry','submit','modal','send','donePrice','tabPrice','modeNote','gb','gbCount','gbWord','tiers','unlockedTier','nextTier','mlines','mtotLab','mtotal','mquote','mdep','mrefund','mcase','mcaseN','mwho','proofDrop'];
  const gone=need.filter(id=>!document.getElementById(id));
  const why=!meta?'the page has no asset version (an older cached page)':meta.content!==ASSET_V?'the page is version '+meta.content
   :v.data!==ASSET_V?'data.js is version '+(v.data||'unknown'):v.draw!==ASSET_V?'draw.js is version '+(v.draw||'unknown')
@@ -193,6 +193,8 @@ function renderPrice(){
 // The count counts up to GROUP.orders; if the live count arrives mid count-up, it continues to it.
 let gbShown=0,gbAnim=0,gbTip=-1,gbPin=false,gbFocus=-1;
 const gbKnown=()=>PRICES_STATE==='live'||PRICES_STATE==='demo';
+// "1 order", "10 orders" (the first milestone can be 1 since 2026-12-02).
+function ords(n){return n+(Number(n)===1?' order':' orders')}
 function renderTiers(){
  const known=gbKnown(),o=known?GROUP.orders:0,n=TIERS.length,box=$('#tiers'),at=TIERS.filter(t=>o>=t[0]).length;
  // milestones evenly spaced (thresholds sit too close on a linear scale for 44 px tap targets); the fill
@@ -205,7 +207,7 @@ function renderTiers(){
  if(gbFocus<0||gbFocus>=n)gbFocus=Math.min(at,n-1);
  box.querySelectorAll('.gbmk').forEach((b,i)=>{const t=TIERS[i],on=known&&o>=t[0];
   b.classList.toggle('on',on);b.classList.toggle('cur',known&&i===at-1);b.classList.toggle('nx',known&&i===at);b.tabIndex=i===gbFocus?0:-1;
-  b.setAttribute('aria-label',`${t[1]}, ${t[0]} orders${known?on?', reached':`, ${t[0]-o} more needed`:''}`);
+  b.setAttribute('aria-label',`${t[1]}, ${ords(t[0])}${known?on?', reached':`, ${t[0]-o} more needed`:''}`);
   box.querySelectorAll('.gbtk')[i].classList.toggle('on',on)});
  const s=PRICES_STATE;$('#gb').classList.toggle('is-live',s==='live');
  // Two sentences from the same TIERS and count: what is unlocked now, and the next milestone.
@@ -214,10 +216,11 @@ function renderTiers(){
  const unl=got.filter(t=>!/^tier\.pct/.test(t[2])||t===pct).map(t=>lc(t[1]));
  $('#unlockedTier').textContent=known&&n?'Unlocked: '+(unl.length?unl.join(', ')+'.':'none yet.'):'';
  $('#nextTier').textContent=!known?(s==='loading'?'Milestone progress shows once the live count loads.':'Milestone progress can\u2019t be shown until the live count loads.')
-  :!n?'':(nx?`Next: ${lc(nx[1])} at ${nx[0]} orders`:'Next: none \u00b7 every milestone is unlocked.');
+  :!n?'':(nx?`Next: ${lc(nx[1])} at ${ords(nx[0])}`:'Next: none \u00b7 every milestone is unlocked.');
  // "N more to unlock." on its own line under Next
  if(known&&nx)$('#nextTier').insertAdjacentHTML('beforeend',`<span class="gbmore">${nx[0]-o} more to unlock.</span>`);
  if(gbTip>=0)tipShow(gbTip);
+ $('#gbWord').textContent=known&&o===1?'order':'orders';
  if(!known){if(gbAnim){cancelAnimationFrame(gbAnim);gbAnim=0}gbShown=0;$('#gbCount').textContent='\u2014';return}
  if(gbShown!==o&&!gbAnim){const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,from=gbShown,t0=performance.now(),dur=reduce?0:1200;
   const step=t=>{const k=dur?Math.min(1,(t-t0)/dur):1;gbShown=Math.round(from+(o-from)*k);$('#gbCount').textContent=gbShown;if(k<1)gbAnim=requestAnimationFrame(step);else{gbAnim=0;if(gbKnown()&&gbShown!==GROUP.orders)renderTiers()}};gbAnim=requestAnimationFrame(step)}
@@ -273,8 +276,8 @@ function rows(){
  r.push(['Instructor plaque',get(INS,S.instructor).name],['Email',S.email],['Phone',S.phone]);
  if(S.notes.trim())r.push(['Questions',S.notes.trim()]);
  if(quoted(p))r.push(['Quoted separately',quoted(p)+', priced by the seller before the balance']);
- r.push(['Group buy',GROUP.orders+' orders so far'],[PRICES_STATE==='demo'?'Demo estimate':'Amount payable (estimate)',(p.from?'from ':'')+fmt(p.total)],
-  ['Estimated group-buy refund',p.refund?fmt(p.refund)+' after the batch closes, not deducted ('+p.P.map(x=>x[0]).join(', ')+')':'None at '+GROUP.orders+' orders']);
+ r.push(['Group buy',ords(GROUP.orders)+' so far'],[PRICES_STATE==='demo'?'Demo estimate':'Amount payable (estimate)',(p.from?'from ':'')+fmt(p.total)],
+  ['Estimated group-buy refund',p.refund?fmt(p.refund)+' after the batch closes, not deducted ('+p.P.map(x=>x[0]).join(', ')+')':'None at '+ords(GROUP.orders)]);
  return r;
 }
 function openReview(){

@@ -1,6 +1,6 @@
 // draw.js — shared helpers and the to-scale SVG preview (case, sword, items). 1000 units = 108 cm.
 // Loaded as a classic script (no build step). Top-level const/function names are shared with the other site scripts.
-(globalThis.SC_V=globalThis.SC_V||{}).draw='2026-12-02.13'; // asset version: same as design.html (see the comment there)
+(globalThis.SC_V=globalThis.SC_V||{}).draw='2026-12-02.14'; // asset version: same as design.html (see the comment there)
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
