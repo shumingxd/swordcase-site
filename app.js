@@ -5,7 +5,7 @@
 // Runs before anything else in this file. If the page or data.js/draw.js is a different release (an
 // old cached copy) or failed to load, nothing below runs: no price is ever drawn and Review can't
 // open. The thrown error is deliberate and names the mismatch.
-const ASSET_V='2026-12-02.11';
+const ASSET_V='2026-12-02.13';
 (globalThis.SC_V=globalThis.SC_V||{}).app=ASSET_V;
 (function(){
  const meta=document.querySelector('meta[name="sc-assets"]'),v=globalThis.SC_V;
@@ -304,8 +304,13 @@ function openReview(){
  $('#mdep').textContent='S'+fmt(dep);
  $('#mrefund').hidden=!mo.refund;$('#mrefund').textContent=mo.refund?`Estimated group-buy refund after the batch closes: ${fmt(mo.refund)}, not deducted from the amounts above.`:'';
  $('#depTitle').textContent=fmt(dep);$('#payAmt').textContent='S'+fmt(dep);$('#payName').textContent=CFG.PAYNOW_NAME;$('#payRef').textContent=payRefName();$('#refCopied').textContent='';
- $('#qrBox').innerHTML=CFG.PAYNOW_QR_URL?`<img src="${esc(CFG.PAYNOW_QR_URL)}" alt="PayNow QR code for the seller"><a class="mini" href="${esc(CFG.PAYNOW_QR_URL)}" download="paynow-qr">Save QR</a>`:'<div class="ph">PayNow QR goes here.<br>The seller provides it.</div>';
- $('#qrHelp').hidden=!CFG.PAYNOW_QR_URL;
+ // PayNow by QR image and/or by UEN (config PAYNOW_UEN, added 2026-12-02 so the site can go live before the QR arrives).
+ const uen=String(CFG.PAYNOW_UEN||'').trim(),qr=CFG.PAYNOW_QR_URL;
+ $('#qrBox').innerHTML=qr?`<img src="${esc(qr)}" alt="PayNow QR code for the seller"><a class="mini" href="${esc(qr)}" download="paynow-qr">Save QR</a>`:uen?'':'<div class="ph">PayNow QR goes here.<br>The seller provides it.</div>';
+ $('#qrBox').hidden=!qr&&!!uen;$('.pay').classList.toggle('noqr',!qr&&!!uen);
+ $('#uenDt').hidden=$('#uenDd').hidden=!uen;$('#payUen').textContent=uen;$('#uenCopied').textContent='';
+ $('#qrHelp').textContent=qr?'On your phone? Save the QR image, then use “scan from gallery” in your bank app.':'In your bank app, choose PayNow, pay to UEN and paste the UEN above.';
+ $('#qrHelp').hidden=!qr&&!uen;
  $('#mnote').textContent=modeMsg();$('#mnote').hidden=!$('#mnote').textContent;
  $('#send').textContent=!CFG.API_URL?'Submit order (demo)':CFG.TEST_MODE?'Submit test order':'Submit order';
  $('#sent').textContent='';$('#rv').hidden=false;$('#done').hidden=true;$('#mh').textContent='Review and pay deposit';
@@ -318,7 +323,7 @@ function modalShow(on){$('#modal').hidden=!on;document.querySelectorAll('body>he
 // ---- Payment reference, proof, mockup, submit ----
 // Wording agreed by the user (2026-12-01) for deferred group-buy refunds.
 const PROMO_REMARK='Group-buy promotions are not deducted from your initial payment. Eligible promotional savings will be calculated and refunded after the batch order closes.';
-const CFG=Object.assign({API_URL:'',SUBMIT_KEY:'',TEST_MODE:true,PAYNOW_NAME:'',PAYNOW_QR_URL:'',DEMO:false},window.SC_CONFIG||{});
+const CFG=Object.assign({API_URL:'',SUBMIT_KEY:'',TEST_MODE:true,PAYNOW_NAME:'',PAYNOW_QR_URL:'',PAYNOW_UEN:'',DEMO:false},window.SC_CONFIG||{});
 CFG.API_URL=String(CFG.API_URL||'').trim();
 // ---- config.js check ----
 // Local addresses (this computer only) keep the old behaviour: no config or an empty API_URL means
@@ -395,6 +400,8 @@ function mockupSVG(){
 // (about 200 KB) only when the order script says it accepts it (doGet features.mockupJpeg); otherwise
 // PNG 2000 px (about 1.2 MB) as before, so a new site never sends JPEG to an older script.
 let SERVER_FEATURES={};
+// Current batch name from the Settings sheet's Batches tab (doGet `batch.name`); '' until the live list loads.
+let BATCH_NAME='';
 function mockupPicture(svg,px=2000){
  const jpeg=SERVER_FEATURES.mockupJpeg===true;
  return new Promise(ok=>{const vb=pv.viewBox.baseVal,img=new Image();
@@ -421,7 +428,7 @@ let SENDING=false,PENDING=null;
 function orderLock(){
  const lock=SENDING||!!PENDING;
  $('#mclose').disabled=lock;
- ['#proofFile','#proofRm','#consent','#copy','#copyRef'].forEach(s=>{const e=$(s);if(e)e.disabled=lock});
+ ['#proofFile','#proofRm','#consent','#copy','#copyRef','#copyUen'].forEach(s=>{const e=$(s);if(e)e.disabled=lock});
  document.querySelectorAll('#mwho .medit').forEach(e=>{e.disabled=lock});
  $('#pendNote').hidden=!PENDING;
  $('#send').classList.toggle('busy',SENDING);$('#send').setAttribute('aria-busy',String(SENDING));
@@ -454,7 +461,7 @@ async function sendOrder(){
   if(r&&r.error==='invalid'){PENDING=null;setSent('Please check your '+[...new Set((r.fields||[]).map(f=>FIELDMSG[f]||(/^design/.test(f)?'design details':f)))].join(', ')+'. Nothing was sent.');return}
   if(r&&r.error==='old_site'){PENDING=null;setSent('This page is out of date, so your order wasn’t saved and nothing was sent. Please reload the page (your design is kept) and submit again.');return}
   if(r&&r.error==='busy'){PENDING=null;setSent('We’re receiving a lot of orders right now, so yours wasn’t saved and nothing was sent. Please try again in an hour; your design stays on this page.');return}
-  if(r&&(r.error==='bad_key'||r.error==='bad_submission_id'||r.error==='bad_json')){PENDING=null;setSent('Ordering is unavailable on this page right now, and nothing was sent. Please reload the page or try again later.');return}
+  if(r&&(r.error==='bad_key'||r.error==='bad_submission_id'||r.error==='bad_json'||r.error==='no_batch')){PENDING=null;setSent('Ordering is unavailable on this page right now, and nothing was sent. Please reload the page or try again later.');return}
   throw new Error('not confirmed: '+((r&&r.error)||'unknown reply'));
  }catch(err){
   console.error(err);
@@ -504,9 +511,18 @@ async function loadPrices(){
   const res=await fetch(CFG.API_URL,{signal:ctl.signal}),j=await res.json();
   if(!j||j.ok!==true||!j.prices||typeof j.prices!=='object')throw new Error('no price list in the reply');
   applyPrices(j.prices);PRICES_STATE='live';SERVER_FEATURES=j.features&&typeof j.features==='object'?j.features:{};
+  BATCH_NAME=j.batch&&typeof j.batch.name==='string'?j.batch.name.trim().slice(0,40):'';
  }catch(e){console.warn('Live prices not loaded:',e&&e.message||e);PRICES_STATE='failed'}
  finally{clearTimeout(timer)}
- priceLabels();$('#tiers').innerHTML='';sync();priceStatus();
+ priceLabels();$('#tiers').innerHTML='';showBatch();sync();priceStatus();
+}
+// The batch name: in the group-buy title and as the first line of the example engraving text. Shown only
+// from the live list (textContent, never HTML); otherwise the title has no name and the example stays as written.
+const BATCH_EG=$('#batch').placeholder;
+function showBatch(){
+ const n=PRICES_STATE==='live'?BATCH_NAME:'';
+ $('#gbBatch').textContent=n?'· '+n:'';$('#gbBatch').hidden=!n;
+ $('#batch').placeholder=n?[n].concat(BATCH_EG.split('\n').slice(1)).join('\n'):BATCH_EG;
 }
 function priceStatus(){
  const s=PRICES_STATE;
@@ -597,6 +613,7 @@ function bind(){
  $('#proofFile').addEventListener('change',onProofFile);
  $('#proofRm').addEventListener('click',()=>{$('#proofFile').value='';onProofFile()});
  $('#consent').addEventListener('change',lockCheck);
+ $('#copyUen').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(String(CFG.PAYNOW_UEN||'').trim());$('#uenCopied').textContent='Copied.'}catch(e){$('#uenCopied').textContent='Copy blocked. Type it in instead.'}});
  $('#copyRef').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(payRefName());$('#refCopied').textContent='Copied.'}catch(e){$('#refCopied').textContent='Copy blocked. Type it in instead.'}});
  $('#doneClose').addEventListener('click',()=>{modalShow(false);backToOpener()});
  const close=()=>{if(SENDING||PENDING)return;modalShow(false);backToOpener()};

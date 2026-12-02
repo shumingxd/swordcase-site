@@ -8,7 +8,7 @@
      first line of data.js, draw.js and app.js. app.js refuses to run (and shows no prices) unless the
      page and all scripts carry the same version, so a cached old page can't pair with new scripts or
      the other way round. -->
-<meta name="sc-assets" content="2026-12-02.11">
+<meta name="sc-assets" content="2026-12-02.13">
 <script>
 // Shown when the page and its scripts don't match (a cached old copy) or a file failed to load.
 // Reloads once by itself with a fresh URL; if that doesn't help, it blocks ordering and asks the
@@ -37,7 +37,7 @@ window.scStale = function (why) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Barlow+Condensed:wght@700&family=Barlow:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="styles.css?v=2026-12-02.11" onerror="SC_MISSING=1;scStale('missing')">
+<link rel="stylesheet" href="styles.css?v=2026-12-02.13" onerror="SC_MISSING=1;scStale('missing')">
 </head>
 <body>
 <header class="top">
@@ -102,7 +102,7 @@ window.scStale = function (why) {
              opening it shows the milestone track and the next milestone. -->
         <details class="gb" id="gb">
           <summary class="gbsum">
-            <span class="gbh"><span class="live" aria-hidden="true"></span><b>Group buy</b><span class="gbn"><strong id="gbCount">—</strong> orders so far</span></span>
+            <span class="gbh"><span class="live" aria-hidden="true"></span><b>Group buy</b><span class="gbb" id="gbBatch" hidden></span><span class="gbn"><strong id="gbCount">—</strong> orders so far</span></span>
             <span class="gbnext gbunl" id="unlockedTier"></span>
           </summary>
           <!-- Milestones (group-buy tiers): buttons on the track, one Tab stop, arrow keys between them; hover, focus or tap shows the note. -->
@@ -266,6 +266,7 @@ window.scStale = function (why) {
           <div>
             <dl class="paydl">
               <dt>Pay to</dt><dd id="payName"></dd>
+              <dt id="uenDt" hidden>PayNow UEN</dt><dd id="uenDd" hidden><strong class="ref" id="payUen"></strong><button type="button" class="mini" id="copyUen">Copy</button><span id="uenCopied" class="fine" role="status"></span></dd>
               <dt>Amount</dt><dd><strong id="payAmt"></strong></dd>
               <dt>Reference<br><span class="muted">your name</span></dt><dd><strong class="ref" id="payRef"></strong><button type="button" class="mini" id="copyRef">Copy</button><span id="refCopied" class="fine" role="status"></span></dd>
             </dl>
@@ -316,10 +317,10 @@ window.scStale = function (why) {
   </div>
 </div>
 
-<script src="config.js?v=2026-12-02.11" onerror="SC_CONFIG_FAILED=1"></script>
-<script src="data.js?v=2026-12-02.11" onerror="SC_MISSING=1;scStale('missing')"></script>
-<script src="draw.js?v=2026-12-02.11" onerror="SC_MISSING=1;scStale('missing')"></script>
-<script src="app.js?v=2026-12-02.11" onerror="SC_MISSING=1;scStale('missing')"></script>
+<script src="config.js?v=2026-12-02.13" onerror="SC_CONFIG_FAILED=1"></script>
+<script src="data.js?v=2026-12-02.13" onerror="SC_MISSING=1;scStale('missing')"></script>
+<script src="draw.js?v=2026-12-02.13" onerror="SC_MISSING=1;scStale('missing')"></script>
+<script src="app.js?v=2026-12-02.13" onerror="SC_MISSING=1;scStale('missing')"></script>
 <script>
 // Laptop layout (2026-12-02): the deposit note folds behind the "Details" button in the estimate's title
 // row (Remove all add-ons and the group-buy box are always shown, restored 2026-12-02); on phones

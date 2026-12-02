@@ -94,6 +94,7 @@ h1,h2,legend{font-family:var(--f-head);font-weight:600;letter-spacing:.01em;line
 .gbsum:hover .gbh::after{color:var(--ink)}
 /* "Group buy" in the heading face (Cinzel, like Your estimate); the count like Amount payable: Barlow label,
    Barlow Condensed number */
+.gbb{font-size:var(--fs-md);color:var(--mut);white-space:nowrap}
 .gbh b{font:600 var(--fs-lg)/1.1 var(--f-head);letter-spacing:.01em}
 .gbn{margin-left:auto;font-size:var(--fs-md);font-variant-numeric:tabular-nums;white-space:nowrap}
 .gbn strong{font:700 24px/1 var(--f-num);margin-right:3px}
@@ -227,6 +228,7 @@ select{width:100%;font:var(--fs-base) var(--f-text);color:var(--ink);background:
 .rstep h3,.doneno{font-family:var(--f-head);font-weight:600;font-size:20px;line-height:1.2;margin:0 0 6px;display:flex;align-items:center;gap:10px}
 .num{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:var(--r-round);background:var(--pb);color:var(--pt);font:700 var(--fs-md) var(--f-text);flex:none}
 .pay{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;align-items:start;margin-top:8px}
+.pay.noqr{grid-template-columns:minmax(0,1fr)}
 .qr{display:grid;gap:8px;justify-items:center}
 .qr img{width:200px;height:200px;object-fit:contain;background:var(--qr-bg);border-radius:var(--r-md);border:1px solid var(--ed)}
 .qr .ph{width:200px;height:200px;display:grid;place-items:center;text-align:center;padding:16px;border:2px dashed var(--ed);border-radius:var(--r-md);color:var(--mut);font-size:var(--fs-sm)}
